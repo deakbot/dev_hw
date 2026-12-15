@@ -33,13 +33,16 @@ export interface Area {
   label: string;
   /** Einzahl für „… anlegen“ und „… bearbeiten“ */
   singular: string;
-  group: "Einordnung" | "Auswahllisten";
+  group: (typeof AREA_GROUPS)[number];
   logo: boolean;
   sort: string;
   expand?: string;
   columns: ColumnDef[];
   fields: FieldDef[];
 }
+
+/** Gruppen in der linken Leiste der Stammdaten, in dieser Reihenfolge */
+export const AREA_GROUPS = ["Einordnung", "Lizenzen", "Auswahllisten"] as const;
 
 const NAME = (max: number): FieldDef => ({ name: "name", label: "Name", kind: "text", max, required: true, wide: true });
 const NOTE: FieldDef = { name: "note", label: "Notiz", kind: "textarea", wide: true };
@@ -109,18 +112,37 @@ export const AREAS: Area[] = [
     ],
   },
   {
-    slug: "haendler",
-    collection: "retailers",
-    label: "Händler",
-    singular: "Händler",
-    group: "Einordnung",
+    slug: "lizenzgeber",
+    collection: "licensors",
+    label: "Lizenzgeber",
+    singular: "Lizenzgeber",
+    group: "Lizenzen",
     logo: true,
-    sort: "name",
+    sort: "sort,name",
     columns: [
       { key: "name", label: "Name", kind: "text" },
-      { key: "edition", label: "Edition", kind: "text" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
     ],
-    fields: [NAME(120), { name: "edition", label: "Edition", kind: "text", max: 120, wide: true }, NOTE],
+    fields: [NAME(120), SORT, NOTE],
+  },
+  {
+    slug: "marken",
+    collection: "brands",
+    label: "Marken",
+    singular: "Marke",
+    group: "Lizenzen",
+    logo: true,
+    sort: "name",
+    expand: "licensor",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "licensor", label: "Lizenzgeber", kind: "relation" },
+    ],
+    fields: [
+      NAME(160),
+      { name: "licensor", label: "Lizenzgeber", kind: "relation", collection: "licensors", required: true, wide: true },
+      NOTE,
+    ],
   },
   {
     slug: "lackarten",
@@ -192,6 +214,7 @@ const USAGE_LABEL: Record<string, [string, string]> = {
   items: ["Exemplar", "Exemplare"],
   series: ["Serie", "Serien"],
   subseries: ["Unterserie", "Unterserien"],
+  brands: ["Marke", "Marken"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 

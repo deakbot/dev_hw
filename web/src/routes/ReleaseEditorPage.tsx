@@ -157,6 +157,24 @@ function ReleaseForm({
     if (sub && sub.series !== getValues("series")) pickSeries(String(sub.series));
   }
 
+  // Lizenz: Marke setzt den Lizenzgeber, ein anderer Lizenzgeber leert eine fremde Marke
+  const brands = useOptions("brands").data;
+  const licensor = useWatch({ control, name: "licensor" });
+
+  function pickLicensor(lid: string) {
+    set("licensor", lid);
+    const b = brands?.find((o) => o.id === getValues("brand"))?.record;
+    if (lid && b && b.licensor !== lid) set("brand", "");
+  }
+
+  function pickBrand(bid: string) {
+    set("brand", bid);
+    const b = brands?.find((o) => o.id === bid)?.record;
+    if (b) set("licensor", String(b.licensor));
+  }
+
+  const brandFilter = useCallback((r: MasterRecord) => !licensor || r.licensor === licensor, [licensor]);
+
   const seriesFilter = useCallback((r: MasterRecord) => !category || r.category === category, [category]);
   const subseriesFilter = useCallback(
     (r: MasterRecord) =>
@@ -305,7 +323,7 @@ function ReleaseForm({
           <Section
             no="02"
             title="Einordnung"
-            hint="Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
+            hint="Kategorie → Serie → Unterserie und Lizenzgeber → Marke. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
           >
             <FieldGrid min={280}>
               <ClassificationField control={control} name="category" label="Kategorie" collection="categories" onPick={pickCategory} />
@@ -327,8 +345,23 @@ function ReleaseForm({
                 emptyText="Keine Unterserie zu dieser Serie."
                 onPick={pickSubseries}
               />
-              <ClassificationField control={control} name="retailer" label="Exclusive für" collection="retailers" />
               <ChoiceField control={control} name="pack_type" label="Packungstyp" choices={PACK_TYPES} />
+              <ClassificationField
+                control={control}
+                name="licensor"
+                label="Lizenzgeber"
+                collection="licensors"
+                onPick={pickLicensor}
+              />
+              <ClassificationField
+                control={control}
+                name="brand"
+                label="Marke"
+                collection="brands"
+                filter={brandFilter}
+                emptyText="Keine Marke zu diesem Lizenzgeber."
+                onPick={pickBrand}
+              />
               <RelationField
                 control={control}
                 name="parent"

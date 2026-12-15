@@ -22,7 +22,8 @@ export type ReleaseRecord = RecordModel & {
   category: string;
   series: string;
   subseries: string;
-  retailer: string;
+  licensor: string;
+  brand: string;
   pack_type: string;
   parent: string;
   status: Status;
@@ -107,7 +108,7 @@ export const CONTAINER_PACKS = ["2pack", "3pack", "5pack", "multipack", "team_tr
 
 const TEXT_FIELDS = [
   "name", "toy_number", "assortment", "case_letter",
-  "category", "series", "subseries", "retailer", "pack_type", "parent",
+  "category", "series", "subseries", "licensor", "brand", "pack_type", "parent",
   "body_color", "paint_type", "tampo", "base_color", "base_material", "window", "interior",
   "wheel_type", "country", "base_code", "scale",
   "card_type", "card_template", "notes",
@@ -149,7 +150,8 @@ export const releaseSchema = z.object({
   category: z.string(),
   series: z.string(),
   subseries: z.string(),
-  retailer: z.string(),
+  licensor: z.string(),
+  brand: z.string(),
   pack_type: z.string(),
   parent: z.string(),
   // C – Seltenheit

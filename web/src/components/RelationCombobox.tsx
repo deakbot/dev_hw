@@ -19,6 +19,7 @@ export interface Option {
 
 const SORT: Record<string, string> = {
   categories: "sort,name",
+  licensors: "sort,name",
   series: "-year,name",
   subseries: "-year,name",
   releases: "-year,name",

@@ -14,7 +14,7 @@ Private Sammlungsverwaltung für einen einzigen Benutzer. Oberfläche und Texte 
 - **Kein Benutzersystem.** Es gibt genau einen Datensatz in `owner`. Alle Collections haben die Regel `@request.auth.collectionName = "owner"`. Neue Collections bekommen dieselbe Regel.
 - **Login:** nur TOTP über `/api/hw/login`. Die Session ist das httpOnly-Cookie `hw_auth`. Der authStore des SDK bleibt leer. Nicht auf `pb.authStore` setzen.
 - **Dateien** sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
-- **Auswahllisten** (Kategorien, Serien, Händler, Lackarten …) sind Stammdaten-Collections, keine fest codierten Listen. Feste Werte nur bei Status (normal/th/sth/chase/limited), Packungstyp, Kartentyp, Zustand.
+- **Auswahllisten** (Kategorien, Serien, Lizenzgeber, Marken, Lackarten …) sind Stammdaten-Collections, keine fest codierten Listen. Feste Werte nur bei Status (normal/th/sth/chase/limited), Packungstyp, Kartentyp, Zustand.
 - **JS-Hooks:** Jeder Handler läuft isoliert. Module innerhalb des Handlers laden: `require(\`${__hooks}/lib/…\`)`. Typen stehen in `data/dev/pb_data/types.d.ts`.
 - `pocketbase/pb_hooks/lib/totp.js` ist gegen RFC-Testvektoren getestet. Nach jeder Änderung `npm test` und `npm run test:e2e` ausführen.
 - **Versionierung:** Nach jedem abgeschlossenen Schritt und jedem bestandenen Test: Doku nachziehen (`docs/projektstand.md`), committen und pushen. Ein Commit pro Schritt, damit sich jede Änderung einzeln zurücknehmen lässt.

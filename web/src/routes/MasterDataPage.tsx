@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
-import { AREAS, AREA_BY_SLUG, listQuery, usageQuery, type Area, type MasterRecord, type Usage } from "@/lib/masterdata";
+import { AREAS, AREA_BY_SLUG, AREA_GROUPS, listQuery, usageQuery, type Area, type MasterRecord, type Usage } from "@/lib/masterdata";
 import { PageHeader } from "@/components/PageHeader";
 import { LogoTile } from "@/components/LogoTile";
 import { MasterForm } from "@/components/masterdata/MasterForm";
@@ -74,10 +74,9 @@ export function MasterDataPage() {
 }
 
 function AreaNav({ current }: { current: Area }) {
-  const groups = ["Einordnung", "Auswahllisten"] as const;
   return (
     <nav aria-label="Stammdaten" className="flex max-w-[200px] flex-[1_1_180px] flex-col border bg-card py-2">
-      {groups.map((g) => (
+      {AREA_GROUPS.map((g) => (
         <div key={g} className="flex flex-col">
           <span className="label-caps px-3.5 pt-2 pb-1 text-[11px] text-muted-foreground/70">{g}</span>
           {AREAS.filter((a) => a.group === g).map((a) => (

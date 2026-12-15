@@ -1,7 +1,7 @@
 # Hot Wheels Verwaltung – Feldkatalog für die Eingabemasken
 
 Stand: 15.12.2026
-Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Serien, Händler, Lackarten …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
+Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Serien, Lizenzgeber, Marken, Lackarten …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
 
 Umsetzung im Schema: `pocketbase/pb_migrations/1797292800_init.js`.
 
@@ -26,11 +26,14 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 | **Kategorie / Linie** | Name, **Logo**, Farbe, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
 | **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
 | **Unterserie** | Name, **Logo**, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
-| **Händler (Exclusive)** | Name, **Logo**, Edition-Bezeichnung | Walmart (ZAMAC), Target (Red Edition), Kroger, Kmart (Collector Day), Walgreens, Dollar Tree / Family Dollar |
+| **Lizenzgeber** | Name, **Logo**, Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
+| **Marke** | Name, **Logo**, Lizenzgeber, Notiz | „Batman: Classic TV Series“ (DC), Spider-Man (Marvel), Fast & Furious |
 
 Logos (PNG, SVG, WebP, JPEG, max. 5 MB) gehören zum Stammdaten-Eintrag. Sie werden einmal gepflegt und erscheinen überall, wo der Eintrag verwendet wird: in der Einordnung des Release-Editors, in den Stammdaten-Listen und als Platzhalter auf den Karten im Card Designer.
 
-Wichtig: „Exclusive“ ist **keine** Ebene der Hierarchie, sondern ein eigenes Merkmal. Ein Walmart-ZAMAC ist z. B. gleichzeitig Mainline, Teil einer Mini-Collection und Händler-Exclusive.
+Wichtig: Die **Lizenz** ist eine eigene Achse neben Kategorie → Serie → Unterserie, mit zwei Ebenen: Lizenzgeber → Marke. Beispiel: Kategorie Mainline, Serie Batman, Lizenzgeber DC, Marke „Batman: Classic TV Series“. Derselbe Markenname darf bei verschiedenen Lizenzgebern vorkommen.
+
+Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026).
 
 ---
 
@@ -53,7 +56,7 @@ Wichtig: „Exclusive“ ist **keine** Ebene der Hierarchie, sondern ein eigenes
 | Feld | Typ |
 |---|---|
 | Kategorie, Serie, Unterserie | Verknüpfung zu Stammdaten |
-| Exclusive für (Händler) | Verknüpfung, optional |
+| Lizenzgeber, Marke | Verknüpfung zu Stammdaten, optional. Die Marke setzt den Lizenzgeber |
 | Packungstyp | Auswahl: Single, 2-Pack, 3-Pack, 5-Pack, Multipack, Team Transport (Auto + Transporter), Box-Set |
 | Teil von | Verknüpfung zu einem Multipack-/Set-Release, optional |
 
@@ -141,7 +144,7 @@ Notizen, Tags.
 - TH-Flamme automatisch je Status (silber bei TH, gold bei STH)
 - Fotobereich (Blister), in dem das Autofoto sitzt
 
-- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_haendler}`
+- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_lizenzgeber}`, `{logo_marke}`
 
 **Pro Release:** Vorlage übernehmen und einzelne Elemente verschieben, ein- oder ausblenden (gespeichert als Anpassungen).
 
@@ -152,7 +155,7 @@ Notizen, Tags.
 ## 7. Suche und Filter
 
 - **Live-Suche** (Debounce ca. 300 ms) über Modellname, Toy-Nr., Serie, Kategorie, Farbe, Deko, Notizen
-- **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Exclusive/Händler, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Lagerort, Kaufdatum/Preis (Bereich)
+- **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Lizenzgeber, Marke, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Lagerort, Kaufdatum/Preis (Bereich)
 - Filter im URL halten, damit Ansichten als Lesezeichen gespeichert werden können
 
 ---

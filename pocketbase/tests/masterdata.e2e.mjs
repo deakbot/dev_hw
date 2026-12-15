@@ -132,3 +132,40 @@ test("Logo: Upload, Abruf nur mit File-Token, Entfernen", async () => {
   assert.equal(rm.status, 200);
   assert.equal(rm.data.logo, "");
 });
+
+test("Lizenzen: Lizenzgeber → Marke, Nutzung, Löschsperre, Händler entfallen", async () => {
+  assert.equal((await api("GET", "/api/collections/retailers/records")).status, 404);
+
+  const dc = await create("licensors", { name: "DC" });
+  const marvel = await create("licensors", { name: "Marvel" });
+  const tv = await create("brands", { name: "Batman: Classic TV Series", licensor: dc.id });
+
+  // Marke braucht einen Lizenzgeber; derselbe Name nur einmal je Lizenzgeber
+  assert.equal((await api("POST", "/api/collections/brands/records", { name: "Ohne" })).status, 400);
+  assert.equal((await api("POST", "/api/collections/brands/records", { name: tv.name, licensor: dc.id })).status, 400);
+  const other = await create("brands", { name: tv.name, licensor: marvel.id });
+
+  const cat = await create("categories", { name: "Mainline 2" });
+  const ser = await create("series", { name: "Batman", category: cat.id });
+  const rel = await create("releases", {
+    name: "1966 TV Series Batmobile", year: 2026, status: "normal",
+    category: cat.id, series: ser.id, licensor: dc.id, brand: tv.id,
+  });
+  assert.equal(rel.brand, tv.id);
+
+  assert.deepEqual((await usage("licensors"))[dc.id], { total: 2, by: { brands: 1, releases: 1 } });
+  assert.deepEqual((await usage("brands"))[tv.id], { total: 1, by: { releases: 1 } });
+
+  const r = await del("licensors", dc.id);
+  assert.equal(r.status, 400);
+  assert.match(r.data.message, /1 Marke/);
+  assert.equal((await del("brands", tv.id)).status, 400);
+
+  assert.equal((await del("releases", rel.id)).status, 204);
+  assert.equal((await del("brands", tv.id)).status, 204);
+  assert.equal((await del("licensors", dc.id)).status, 204);
+  assert.equal((await del("brands", other.id)).status, 204);
+  assert.equal((await del("licensors", marvel.id)).status, 204);
+  assert.equal((await del("series", ser.id)).status, 204);
+  assert.equal((await del("categories", cat.id)).status, 204);
+});

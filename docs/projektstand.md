@@ -19,7 +19,8 @@ Anforderungen (vom Auftraggeber):
 - **TH und STH** sind feste Merkmale. Dazu kommen Chase und Limitiert.
 - **Mehrere Exemplare** pro Auto. Ein Exemplar kann als **Error** gekennzeichnet werden (mit Error-Typen, Beschreibung und Fotos).
 - **Bilder hochladen** (Fotos je Exemplar, Logos je Einordnung).
-- **Logos** für jeden Bereich der Einordnung: Kategorie, Serie, Unterserie, Händler.
+- **Logos** für jeden Bereich der Einordnung: Kategorie, Serie, Unterserie, Lizenzgeber, Marke.
+- **Lizenzen** als eigene Achse: Lizenzgeber → Marke, z. B. DC → „Batman: Classic TV Series“. Händler werden nicht gebraucht (entfallen am 15.12.2026).
 - **Card Designer:** Die Blisterkarten haben sich von Jahr zu Jahr verändert. Vorlagen werden selbst gestaltet (Grundform fast gleich, je Release anpassbar). Die Karte wird in der App angezeigt und als PNG/PDF **in Originalgröße** exportiert.
 - **Die Galerie zeigt die Karten aus dem Card Designer.**
 - **Live-Suche mit Debounce** und **Filter nach allen Kriterien**.
@@ -103,10 +104,11 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `categories` | Name, **logo**, Farbe, Sortierung, Notiz |
 | `series` | Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz |
 | `subseries` | Name, **logo**, Serie, Jahr, Notiz |
-| `retailers` | Name, **logo**, Edition, Notiz |
+| `licensors` | Lizenzgeber: Name, **logo**, Sortierung, Notiz |
+| `brands` | Marke: Name, **logo**, Lizenzgeber (Pflicht), Notiz. Name eindeutig je Lizenzgeber |
 | `paint_types`, `wheel_types`, `storage_locations`, `error_types` | Auswahllisten (Name, Sortierung) |
 | `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau |
-| `releases` | A Identifikation · B Einordnung (+ `retailer`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
+| `releases` | A Identifikation · B Einordnung (+ `licensor`, `brand`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
 | `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle, Lagerort |
 | `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
 
@@ -170,7 +172,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - **Shell:** `components/AppShell.tsx`, Kopfzeile mit „HW/DB“, Navigation in Mono mit Unterstrich im Akzent, Inhalt max. 1360 px. Seitenkopf: `components/PageHeader.tsx`.
 - **Markierungen:** `Badge` hat die Varianten `sth`, `th`, `chase`, `limited`, `error`. Für den Status: `components/StatusBadge.tsx`.
 - **shadcn:** `npx shadcn@latest init -b base -p lyra`, `components.json` mit `iconLibrary: lucide`. Vorhanden: button, input, input-group, label, textarea, field, badge, select, combobox, checkbox, switch, toggle, toggle-group, dialog, alert-dialog, dropdown-menu, popover, tooltip (Provider in `main.tsx`), table, separator, skeleton, scroll-area. `cn` kommt aus shadcns Paket `cn` (ersetzt clsx + tailwind-merge).
-- **Stammdaten-Seite** (`/stammdaten/<bereich>?id=<id|neu>`): links die Bereiche (Einordnung: Kategorien, Serien, Unterserien, Händler · Auswahllisten: Lackarten, Radtypen, Lagerorte, Error-Typen), Mitte die Liste mit Logo, Suchfeld und Spalte „Verwendet“, rechts das Panel zum Anlegen und Bearbeiten.
+- **Stammdaten-Seite** (`/stammdaten/<bereich>?id=<id|neu>`): links die Bereiche (Einordnung: Kategorien, Serien, Unterserien · Lizenzen: Lizenzgeber, Marken · Auswahllisten: Lackarten, Radtypen, Lagerorte, Error-Typen), Mitte die Liste mit Logo, Suchfeld und Spalte „Verwendet“, rechts das Panel zum Anlegen und Bearbeiten.
   - Alles wird aus `web/src/lib/masterdata.ts` erzeugt (Spalten, Felder, Pflichtfelder, Grenzen). Ein neues Feld oder ein neuer Bereich ist dort ein Eintrag.
   - Formular: React Hook Form + Zod. Zahlen: leer = 0 = keine Angabe. Doppelte Namen meldet PocketBase am Feld („Schon vorhanden.“).
   - Logo: Hochladen, Ersetzen, Entfernen. Die Änderung wird erst mit „Speichern“ übernommen. Anzeige über `components/LogoTile.tsx` mit File-Token (`hooks/useFileToken.ts`, erneuert alle 110 s).
@@ -182,7 +184,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Links die Abschnitte 01 Identifikation · 02 Einordnung · 03 Seltenheit · 04 Aussehen · 05 Notizen, rechts die Karte.
   - Felder, Auswahlwerte, Zod-Schema und Umwandlung in `lib/releases.ts`, Bausteine (Abschnitt, Feld, Zahlenpaar, Auswahl, Einordnung mit Logo) in `components/release/fields.tsx`.
   - Werte im Formular sind Texte. Leere Zahl = 0 = keine Angabe. Toy-Nr., Assortment, Case und Base-Code werden in Großbuchstaben gespeichert. Tags als kommagetrennte Liste, gespeichert als JSON-Array ohne Doppelte.
-  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Serie setzt die Kategorie, Unterserie setzt Serie und Kategorie. Eine andere Kategorie leert eine unpassende Serie. Die Listen sind nach der Auswahl darüber gefiltert. „Nr. in Serie … / Gesamt“ übernimmt die Größe der Serie, wenn leer.
+  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Serie setzt die Kategorie, Unterserie setzt Serie und Kategorie. Eine andere Kategorie leert eine unpassende Serie. Ebenso setzt die Marke den Lizenzgeber, ein anderer Lizenzgeber leert eine fremde Marke. Der Lizenzgeber wird mitgespeichert, damit er sich ohne Marke wählen und direkt filtern lässt. Die Listen sind nach der Auswahl darüber gefiltert. „Nr. in Serie … / Gesamt“ übernimmt die Größe der Serie, wenn leer.
   - Status als Umschalter in der Farbe der Stufe (TH silber, STH gold, Chase Akzent) mit kurzem Hilfetext.
   - Karte: Kartentyp, Kartenvorlage (leer = Vorlage der Serie, als Platzhalter angezeigt; Liste nach Kartentyp gefiltert), Vorschau aus `card_preview`, sonst Platzhalter.
   - „Kopie anlegen“ übernimmt alle Angaben außer der Vorlage und zählt die Variante hoch (Farbvarianten).
@@ -211,7 +213,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
 - [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests; Editor und Exemplare im Browser noch zu bestätigen)
-- [x] Datenmodell (2 Migrationen, hoch und runter getestet)
+- [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test)
+- [x] Datenmodell (3 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
@@ -259,6 +262,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **SDK:** `pb.autoCancellation(false)` ist gesetzt (Live-Suche). Gleiche Origin `/`, Vite proxyt `/api` und `/_/` auf 8090.
 - **Vite im Container** braucht Polling (`usePolling`), weil die Dateien auf dem Unraid-Share liegen.
 - **`crypto.randomUUID()`** gibt es nur in sicheren Kontexten (HTTPS, localhost). Die Dev-App läuft im LAN über HTTP, dort fehlt die Funktion.
+- **`hw migrate down`** fragt nach (y/N) und hängt ohne Eingabe. In Skripten: `yes | hw migrate down 1`.
 - **Weiße Seite nach `npm install`:** Vite liefert dann für neue Pakete 504 „Outdated Optimize Dep“. `optimizeDeps.entries` in `vite.config.ts` beugt vor. Tritt es trotzdem auf: `rm -rf web/node_modules/.vite && touch web/vite.config.ts` (Vite startet intern neu), danach die Seite neu laden.
 - **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
 - **shadcn-Farben:** `accent` ist die Hover-Fläche, die Akzentfarbe ist `primary`. `shadcn add` ohne `--overwrite`, sonst gehen die Anpassungen an Design B verloren (Kap. 6).

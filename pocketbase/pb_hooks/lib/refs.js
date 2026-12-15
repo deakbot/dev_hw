@@ -10,7 +10,8 @@ var MASTER = [
   "categories",
   "series",
   "subseries",
-  "retailers",
+  "licensors",
+  "brands",
   "paint_types",
   "wheel_types",
   "storage_locations",
@@ -24,6 +25,7 @@ var LABELS = {
   items: ["Exemplar", "Exemplare"],
   series: ["Serie", "Serien"],
   subseries: ["Unterserie", "Unterserien"],
+  brands: ["Marke", "Marken"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 

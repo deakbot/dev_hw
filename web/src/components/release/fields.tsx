@@ -387,7 +387,7 @@ export function RelationField<T extends FieldValues>({
 }
 
 /**
- * Einordnung mit Logo-Kachel: Kategorie, Serie, Unterserie, Händler.
+ * Einordnung mit Logo-Kachel: Kategorie, Serie, Unterserie, Lizenzgeber, Marke.
  * Die Kachel führt zum Eintrag in den Stammdaten, wo das Logo gepflegt wird.
  */
 export function ClassificationField<T extends FieldValues>({

@@ -27,7 +27,7 @@ Entwürfe: https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31
 - Abschnitte nummeriert („01 Identifikation“)
 - **Galerie zeigt die Karten aus dem Card Designer** (Hochformat, Vorlage je Serie), darunter Toy-Nr., Jahr und Markierungen (Chase, Error, Anzahl Exemplare). TH/STH erkennt man an der Flamme auf der Karte.
 - Tabelle als zweite Ansicht, umschaltbar
-- Einordnung im Release-Editor mit Logos je Kategorie, Serie, Unterserie und Händler. Gepflegt werden die Logos zentral in den Stammdaten.
+- Einordnung im Release-Editor mit Logos je Kategorie, Serie, Unterserie, Lizenzgeber und Marke. Gepflegt werden die Logos zentral in den Stammdaten.
 
 ## Login: nur TOTP
 - Kein Passwort. Der Code kommt aus dem integrierten Authenticator von Bitwarden (SHA-1, 30 s, 8 Stellen, bei Bedarf 6).
