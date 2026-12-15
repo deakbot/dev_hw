@@ -64,11 +64,11 @@ Der Schlüssel muss in `dev_hw/ssh-config/authorized_keys` stehen. Die Datei wur
 | Teil | Technik (Version im Repo) |
 |---|---|
 | App | React 19.3, TypeScript 7, Vite 8.4 (SPA) |
-| Styling | Tailwind CSS 4.3 (Theme in `web/src/index.css`), Motion 15 (`motion/react`), lucide-react |
+| Styling | Tailwind CSS 4.3 (Theme in `web/src/index.css`), shadcn/ui mit Base UI 1.9 (Stil `base-lyra`), Motion 15 (`motion/react`), lucide-react, IBM Plex über Fontsource |
 | Routing/Daten | TanStack Router 1.171 (Code-basiert, `web/src/router.tsx`), TanStack Query 5.108, PocketBase-JS-SDK 0.29 |
 | Backend | PocketBase **0.40.6**, offizielles Binary, SHA-256 im Dockerfile gepinnt. Eigene Logik in JS-Hooks, Schema als JS-Migrationen |
 | Laufzeit | Node 24 im Dev-Container, Alpine im Prod-Image |
-| Geplant | shadcn/ui mit Base UI (Radius 0), React Hook Form + Zod, Konva/react-konva für den Card Designer |
+| Geplant | React Hook Form + Zod, Konva/react-konva für den Card Designer |
 
 Warum JS-Hooks statt einer Go-Erweiterung: Sie laufen mit dem offiziellen Binary, brauchen keinen Compile-Schritt und laden im Dev-Container bei Änderungen sofort neu. Die TOTP-Prüfung (HMAC-SHA-1) ist selbst implementiert und gegen die RFC-Testvektoren getestet, weil die JSVM kein SHA-1 bietet.
 
@@ -142,7 +142,28 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - **Einordnung:** Logo-Kachel neben jeder Auswahl. Logos werden zentral in den Stammdaten gepflegt.
 - **Stammdaten:** links die Bereiche, Mitte Liste mit Logo-Spalte, rechts das Bearbeiten-Panel mit Logo-Upload
 
-Das aktuelle Gerüst in `web/` nutzt noch die vorläufigen Farben (Orange, Seitenleiste). Das Umsetzen von Variante B ist der erste offene Schritt.
+### Umsetzung im Code
+
+- **Tokens** in `web/src/index.css` als shadcn-Variablen, nur in `:root` (kein Light Mode). `<html class="dark">` bleibt fest gesetzt, damit die `dark:`-Varianten der Komponenten greifen.
+
+| Rolle | Variable / Klasse |
+|---|---|
+| Grund | `background` (`bg-background`) |
+| Fläche | `card` (`bg-card`, Kopfzeile, Tabellen, Eingabefelder) |
+| Fläche 2 | `muted`, `secondary`, `accent`, `popover` |
+| Linie | `border`, `input` |
+| Text / gedämpft | `foreground` / `muted-foreground` |
+| Akzent | `primary`, `ring` (`text-primary`, `bg-primary`) |
+| Error | `destructive`, Alias `error` |
+| STH / TH / Chase | `sth`, `th`, `chase` (= Akzent) |
+
+  Achtung: `accent` ist bei shadcn die **Hover-Fläche**, nicht die Akzentfarbe. Die Akzentfarbe heißt `primary`.
+- **Radius** `--radius: 0`, alle Stufen leiten sich davon ab. Zusätzlich setzt eine Regel `border-radius: 0 !important` auf alles.
+- **Schrift:** `@fontsource-variable/ibm-plex-sans` (Text, Überschriften) und `@fontsource/ibm-plex-mono` 400/500. Beschriftungen mit der Utility `label-caps` (Mono, 12 px, Großbuchstaben, Sperrung 0.08em).
+- **Shell:** `components/AppShell.tsx`, Kopfzeile mit „HW/DB“, Navigation in Mono mit Unterstrich im Akzent, Inhalt max. 1360 px. Seitenkopf: `components/PageHeader.tsx`.
+- **Markierungen:** `Badge` hat die Varianten `sth`, `th`, `chase`, `limited`, `error`. Für den Status: `components/StatusBadge.tsx`.
+- **shadcn:** `npx shadcn@latest init -b base -p lyra`, `components.json` mit `iconLibrary: lucide`. Vorhanden: button, input, input-group, label, textarea, field, badge, select, combobox, checkbox, switch, toggle, toggle-group, dialog, alert-dialog, dropdown-menu, popover, tooltip (Provider in `main.tsx`), table, separator, skeleton, scroll-area. `cn` kommt aus shadcns Paket `cn` (ersetzt clsx + tailwind-merge).
+- **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
 
@@ -155,6 +176,7 @@ Das aktuelle Gerüst in `web/` nutzt noch die vorläufigen Farben (Orange, Seite
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
+- [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -164,11 +186,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 
 ## 8. Nächste Schritte (empfohlene Reihenfolge)
 
-1. **Design B ins Gerüst übernehmen**
-   - Tokens in `web/src/index.css`
-   - IBM Plex über `@fontsource` (keine externen Fonts)
-   - Navigation oben statt Seitenleiste
-   - `npx shadcn@latest init` (Base UI, Radius 0) und die benötigten Komponenten
+1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. **Stammdaten-UI**
    - Liste je Bereich, Anlegen/Bearbeiten/Löschen, Logo-Upload
    - Schutz: Löschen nur, wenn nichts mehr darauf verweist
@@ -196,7 +214,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
 - PDF-Export: Bibliothek wählen (jsPDF/pdf-lib im Browser oder der vorhandene Gotenberg-Container).
-- Code-Splitting: Das Bundle ist knapp über 500 kB. Der Card Designer sollte per Lazy Load nachgeladen werden.
+- Code-Splitting: Das Bundle liegt bei rund 525 kB (mit Base UI). Der Card Designer sollte per Lazy Load nachgeladen werden.
 
 ---
 
@@ -208,6 +226,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **SDK:** `pb.autoCancellation(false)` ist gesetzt (Live-Suche). Gleiche Origin `/`, Vite proxyt `/api` und `/_/` auf 8090.
 - **Vite im Container** braucht Polling (`usePolling`), weil die Dateien auf dem Unraid-Share liegen.
 - **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
+- **shadcn-Farben:** `accent` ist die Hover-Fläche, die Akzentfarbe ist `primary`. `shadcn add` ohne `--overwrite`, sonst gehen die Anpassungen an Design B verloren (Kap. 6).
 - **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
 
 ---

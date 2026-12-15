@@ -64,7 +64,7 @@ const collectionRoute = createRoute({
 const cardsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/karten",
-  component: () => <PlaceholderPage title="Card Designer" text="Folgt nach der Design-Runde." />,
+  component: () => <PlaceholderPage title="Card Designer" text="Vorlagen für die Blisterkarten, Export als PNG und PDF in Originalgröße." />,
 });
 
 const masterDataRoute = createRoute({

@@ -1,14 +1,14 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { CarFront, LayoutTemplate, Database, LogOut } from "lucide-react";
+import { CarFront, Database, LayoutTemplate, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
 const NAV = [
-  { to: "/", label: "Sammlung", icon: CarFront },
-  { to: "/karten", label: "Card Designer", icon: LayoutTemplate },
-  { to: "/stammdaten", label: "Stammdaten", icon: Database },
+  { to: "/", label: "Sammlung", icon: CarFront, exact: true },
+  { to: "/karten", label: "Card Designer", icon: LayoutTemplate, exact: false },
+  { to: "/stammdaten", label: "Stammdaten", icon: Database, exact: false },
 ] as const;
 
 export function AppShell() {
@@ -23,42 +23,43 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex h-full">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
-        <div className="flex h-14 items-center border-b border-line px-5">
-          <span className="font-mono text-sm tracking-[0.3em] text-accent">HW</span>
-          <span className="ml-3 text-sm text-muted">Sammlung</span>
+    <div className="flex min-h-full flex-col">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-8 gap-y-2 px-6">
+          <Link to="/" className="flex min-h-16 items-center gap-3">
+            <span className="font-mono text-[15px] font-medium tracking-[0.12em] text-primary">HW/DB</span>
+            <span className="label-caps hidden text-[13px] text-muted-foreground sm:inline">
+              Sammlungsdatenbank
+            </span>
+          </Link>
+
+          <nav aria-label="Hauptnavigation" className="flex grow flex-wrap">
+            {NAV.map(({ to, label, icon: Icon, exact }) => (
+              <Link
+                key={to}
+                to={to}
+                activeOptions={{ exact, includeSearch: false }}
+                className="label-caps flex min-h-16 items-center gap-2 border-b-2 border-transparent px-4 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground"
+              >
+                <Icon className="size-4" aria-hidden />
+                {label}
+              </Link>
+            ))}
+          </nav>
+
+          <Button variant="outline" size="lg" onClick={onLogout} className="text-muted-foreground">
+            <LogOut aria-hidden />
+            Abmelden
+          </Button>
         </div>
-        <nav className="flex flex-1 flex-col py-3">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className={cn(
-                "flex items-center gap-3 border-l-2 border-transparent px-5 py-2.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-fg",
-                pathname === to && "border-accent bg-surface-2 text-fg",
-              )}
-            >
-              <Icon className="size-4" />
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <button
-          onClick={onLogout}
-          className="flex items-center gap-3 border-t border-line px-5 py-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"
-        >
-          <LogOut className="size-4" />
-          Abmelden
-        </button>
-      </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto">
+      </header>
+
+      <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8">
         <motion.div
           key={pathname}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15 }}
-          className="p-8"
         >
           <Outlet />
         </motion.div>

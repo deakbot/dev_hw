@@ -11,7 +11,7 @@ Stand: 15.12.2026. Ersetzt das frühere React/Vite-Gerüst (VPS, Traefik, hw.dea
 | Bereich | Wahl |
 |---|---|
 | Frontend | React 19, TypeScript, Vite 8 (SPA) |
-| UI | Tailwind CSS v4, Motion (`motion/react`), shadcn/ui (Base UI) folgt mit der Design-Runde |
+| UI | Tailwind CSS v4, Motion (`motion/react`), shadcn/ui mit Base UI (Stil `base-lyra`, Radius 0), IBM Plex über Fontsource |
 | Routing / Daten | TanStack Router (Filter in der URL), TanStack Query |
 | Formulare | React Hook Form + Zod (kommt mit den Editoren) |
 | Backend | PocketBase 0.40.6, offizielles Binary (Version und SHA-256 fest), Logik in JS-Hooks, Schema als JS-Migrationen |
