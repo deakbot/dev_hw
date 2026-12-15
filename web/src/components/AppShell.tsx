@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth";
 
 const NAV = [
-  { to: "/", label: "Sammlung", icon: CarFront, exact: true },
-  { to: "/karten", label: "Card Designer", icon: LayoutTemplate, exact: false },
-  { to: "/stammdaten", label: "Stammdaten", icon: Database, exact: false },
+  // Sammlung umfasst auch den Release-Editor (/release/…)
+  { to: "/", label: "Sammlung", icon: CarFront, exact: true, also: "release" },
+  { to: "/karten", label: "Card Designer", icon: LayoutTemplate, exact: false, also: undefined },
+  { to: "/stammdaten", label: "Stammdaten", icon: Database, exact: false, also: undefined },
 ] as const;
 
 export function AppShell() {
@@ -36,12 +37,13 @@ export function AppShell() {
           </Link>
 
           <nav aria-label="Hauptnavigation" className="flex grow flex-wrap">
-            {NAV.map(({ to, label, icon: Icon, exact }) => (
+            {NAV.map(({ to, label, icon: Icon, exact, also }) => (
               <Link
                 key={to}
                 to={to}
                 activeOptions={{ exact, includeSearch: false }}
-                className="label-caps flex min-h-16 items-center gap-2 border-b-2 border-transparent px-4 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground"
+                data-also={also && section === also ? "" : undefined}
+                className="label-caps data-also:border-primary data-also:text-foreground flex min-h-16 items-center gap-2 border-b-2 border-transparent px-4 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-foreground"
               >
                 <Icon className="size-4" aria-hidden />
                 {label}

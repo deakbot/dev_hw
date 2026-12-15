@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { pb, type Release } from "@/lib/pb";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import {
   Table,
@@ -21,7 +22,7 @@ const SEARCH_FILTER =
   "name ~ {:q} || toy_number ~ {:q} || body_color ~ {:q} || tampo ~ {:q} || notes ~ {:q} || series.name ~ {:q} || category.name ~ {:q}";
 
 export function CollectionPage() {
-  const navigate = useNavigate({ from: "/" });
+  const navigate = useNavigate();
   const { q = "" } = useSearch({ from: "/app/" });
   const [input, setInput] = useState(q);
   const debounced = useDebouncedValue(input.trim(), 300);
@@ -29,7 +30,7 @@ export function CollectionPage() {
   // Suchbegriff in die URL übernehmen (Ansicht als Lesezeichen speicherbar)
   useEffect(() => {
     if (debounced !== q) {
-      navigate({ search: { q: debounced || undefined }, replace: true });
+      navigate({ to: "/", search: { q: debounced || undefined }, replace: true });
     }
   }, [debounced, q, navigate]);
 
@@ -67,6 +68,15 @@ export function CollectionPage() {
             aria-label="Suche"
           />
         </InputGroup>
+        <Link
+          to="/release/$id"
+          params={{ id: "neu" }}
+          search={{ von: undefined }}
+          className={buttonVariants({ size: "lg", className: "font-semibold" })}
+        >
+          <Plus aria-hidden />
+          Release anlegen
+        </Link>
       </PageHeader>
 
       {isError && <p className="text-sm text-destructive">Laden fehlgeschlagen.</p>}
@@ -92,9 +102,21 @@ export function CollectionPage() {
             </TableHeader>
             <TableBody>
               {data.items.map((r) => (
-                <TableRow key={r.id}>
+                <TableRow
+                  key={r.id}
+                  className="cursor-pointer"
+                  onClick={() => navigate({ to: "/release/$id", params: { id: r.id }, search: { von: undefined } })}
+                >
                   <th scope="row" className="px-3 py-2.5 text-left font-medium whitespace-nowrap">
-                    {r.name}
+                    <Link
+                      to="/release/$id"
+                      params={{ id: r.id }}
+                      search={{ von: undefined }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="hover:text-primary"
+                    >
+                      {r.name}
+                    </Link>
                   </th>
                   <TableCell className="text-muted-foreground">
                     {r.expand?.series?.name ?? "–"}

@@ -115,7 +115,8 @@ Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToke
 **Stammdaten-Schutz** (`pocketbase/pb_hooks/masterdata.pb.js`, `lib/refs.js`):
 - `GET /api/hw/usage/{collection}` zählt je Datensatz, wer darauf verweist: `{ "<id>": { total, by: { releases: n, series: m } } }`. Die Verweise werden aus dem Schema ermittelt (alle Relationsfelder auf die Collection, auch Mehrfachrelationen wie `items.error_types`).
 - Löschen eines Stammdatensatzes mit Verweisen liefert 400 „Wird noch verwendet: …“. Ohne die Sperre würde PocketBase optionale Verweise still leeren.
-- Tests: `pocketbase/tests/masterdata.e2e.mjs`. Gemeinsamer Aufbau aller E2E-Tests (PocketBase starten, TOTP, Login): `pocketbase/tests/helpers.mjs`. `npm run test:e2e` führt alle `*.e2e.mjs` aus.
+- Dieselbe Sperre gilt für **Releases**: Löschen erst, wenn keine Exemplare (`items.release`) und kein anderes Release über „Teil von“ (`releases.parent`) mehr darauf zeigen.
+- Tests: `pocketbase/tests/masterdata.e2e.mjs`, `pocketbase/tests/releases.e2e.mjs` (Pflichtfelder, leere Zahlen, Löschsperre, Fotos werden mit dem Exemplar gelöscht). Gemeinsamer Aufbau aller E2E-Tests (PocketBase starten, TOTP, Login): `pocketbase/tests/helpers.mjs`. `npm run test:e2e` führt alle `*.e2e.mjs` aus.
 Details zu jedem Feld: `docs/feldkatalog.md`.
 
 ---
@@ -177,6 +178,17 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Löschen: deaktiviert, solange der Eintrag verwendet wird (mit Hinweis, wer ihn verwendet). Sonst Rückfrage. Der Server sperrt zusätzlich.
   - Wechsel zwischen Bereichen ohne Flackern: Der Route-Loader lädt Liste und Nutzung vorab (beim Überfahren des Menüpunkts), die Einblende-Animation der Shell gilt nur für Hauptbereiche (erstes Pfadsegment). Abfragen: `listQuery`/`usageQuery` in `lib/masterdata.ts`.
   - Kartenvorlagen fehlen bewusst in den Stammdaten. Sie werden im Card Designer gepflegt (Schritt 5).
+- **Release-Editor** (`/release/<id>`, neu: `/release/neu`, als Kopie: `/release/neu?von=<id>`), Datei `routes/ReleaseEditorPage.tsx`:
+  - Links die Abschnitte 01 Identifikation · 02 Einordnung · 03 Seltenheit · 04 Aussehen · 05 Notizen, rechts die Karte.
+  - Felder, Auswahlwerte, Zod-Schema und Umwandlung in `lib/releases.ts`, Bausteine (Abschnitt, Feld, Zahlenpaar, Auswahl, Einordnung mit Logo) in `components/release/fields.tsx`.
+  - Werte im Formular sind Texte. Leere Zahl = 0 = keine Angabe. Toy-Nr., Assortment, Case und Base-Code werden in Großbuchstaben gespeichert. Tags als kommagetrennte Liste, gespeichert als JSON-Array ohne Doppelte.
+  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Serie setzt die Kategorie, Unterserie setzt Serie und Kategorie. Eine andere Kategorie leert eine unpassende Serie. Die Listen sind nach der Auswahl darüber gefiltert. „Nr. in Serie … / Gesamt“ übernimmt die Größe der Serie, wenn leer.
+  - Status als Umschalter in der Farbe der Stufe (TH silber, STH gold, Chase Akzent) mit kurzem Hilfetext.
+  - Karte: Kartentyp, Kartenvorlage (leer = Vorlage der Serie, als Platzhalter angezeigt; Liste nach Kartentyp gefiltert), Vorschau aus `card_preview`, sonst Platzhalter.
+  - „Kopie anlegen“ übernimmt alle Angaben außer der Vorlage und zählt die Variante hoch (Farbvarianten).
+  - Ungespeicherte Änderungen: Rückfrage beim Verlassen (`useBlocker`, auch beim Schließen des Tabs).
+  - Löschen ist gesperrt, solange Exemplare existieren. Der Server sperrt zusätzlich.
+  - In der Sammlung führt jede Zeile in den Editor, oben rechts „Release anlegen“. Die Navigation markiert im Editor „Sammlung“.
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -189,6 +201,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
 - [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
 - [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
+- [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre (Backend: 3 Ende-zu-Ende-Tests; im Browser noch zu bestätigen)
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
@@ -205,9 +218,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
 3. **Release-Editor**
-   - Abschnitte 01–04 + Karte
+   - ~~Abschnitte 01–04 + Karte~~ (erledigt, siehe Kap. 6 „Release-Editor“)
    - Exemplare mit Fotos (`item_photos`) und Error-Typen
-   - React Hook Form + Zod
 4. **Sammlung**
    - Galerie (Karten) und Tabelle
    - Alle Filter aus Feldkatalog Kap. 7 im URL-State
@@ -228,7 +240,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
 - PDF-Export: Bibliothek wählen (jsPDF/pdf-lib im Browser oder der vorhandene Gotenberg-Container).
-- Code-Splitting: Das Bundle liegt bei rund 525 kB (mit Base UI). Der Card Designer sollte per Lazy Load nachgeladen werden.
+- Code-Splitting: Das Bundle liegt bei rund 910 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer sollte per Lazy Load nachgeladen werden, die Editoren ebenfalls (`lazyRouteComponent`).
 
 ---
 

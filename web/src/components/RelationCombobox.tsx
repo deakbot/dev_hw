@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { pb } from "@/lib/pb";
 import { optionLabel, type MasterRecord } from "@/lib/masterdata";
@@ -10,25 +11,31 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 
-interface Option {
+export interface Option {
   id: string;
   label: string;
+  record: MasterRecord;
 }
 
+const SORT: Record<string, string> = {
+  series: "-year,name",
+  subseries: "-year,name",
+  releases: "-year,name",
+};
+
+/** Alle Einträge einer Collection als Auswahl (gemeinsamer Cache je Collection) */
 export function useOptions(collection: string) {
   return useQuery({
     queryKey: ["options", collection],
     queryFn: async () => {
-      const list = await pb.collection(collection).getFullList<MasterRecord>({
-        sort: collection === "series" || collection === "subseries" ? "-year,name" : "name",
-      });
-      return list.map((r): Option => ({ id: r.id, label: optionLabel(r) }));
+      const list = await pb.collection(collection).getFullList<MasterRecord>({ sort: SORT[collection] ?? "name" });
+      return list.map((r): Option => ({ id: r.id, label: optionLabel(r), record: r }));
     },
     staleTime: 30_000,
   });
 }
 
-/** Auswahl eines Stammdaten-Eintrags mit Suche. Wert ist die ID ("" = leer). */
+/** Auswahl eines Eintrags mit Suche. Wert ist die ID ("" = leer). */
 export function RelationCombobox({
   collection,
   value,
@@ -36,6 +43,9 @@ export function RelationCombobox({
   required,
   id,
   invalid,
+  filter,
+  placeholder,
+  emptyText,
 }: {
   collection: string;
   value: string;
@@ -43,9 +53,18 @@ export function RelationCombobox({
   required?: boolean;
   id?: string;
   invalid?: boolean;
+  /** nur passende Einträge anbieten (der gewählte bleibt immer sichtbar) */
+  filter?: (r: MasterRecord) => boolean;
+  placeholder?: string;
+  /** Hinweis, wenn der Filter nichts übrig lässt */
+  emptyText?: string;
 }) {
-  const { data: options = [], isLoading } = useOptions(collection);
-  const selected = options.find((o) => o.id === value) ?? null;
+  const { data: all = [], isLoading } = useOptions(collection);
+  const options = useMemo(
+    () => (filter ? all.filter((o) => o.id === value || filter(o.record)) : all),
+    [all, filter, value],
+  );
+  const selected = all.find((o) => o.id === value) ?? null;
 
   return (
     <Combobox<Option>
@@ -57,13 +76,15 @@ export function RelationCombobox({
     >
       <ComboboxInput
         id={id}
-        placeholder={isLoading ? "Lädt …" : required ? "Bitte wählen" : "Keine Angabe"}
+        placeholder={isLoading ? "Lädt …" : (placeholder ?? (required ? "Bitte wählen" : "Keine Angabe"))}
         showClear={!required && !!selected}
         aria-invalid={invalid || undefined}
-        className="h-11 w-full bg-background dark:bg-background"
+        className="h-11 w-full min-w-0 bg-background dark:bg-background"
       />
       <ComboboxContent>
-        <ComboboxEmpty>{options.length ? "Keine Treffer." : "Noch keine Einträge angelegt."}</ComboboxEmpty>
+        <ComboboxEmpty>
+          {all.length ? (options.length ? "Keine Treffer." : (emptyText ?? "Keine Treffer.")) : "Noch keine Einträge angelegt."}
+        </ComboboxEmpty>
         <ComboboxList>
           {(o: Option) => (
             <ComboboxItem key={o.id} value={o}>

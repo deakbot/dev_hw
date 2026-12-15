@@ -12,7 +12,9 @@ import { LoginPage } from "@/routes/LoginPage";
 import { CollectionPage } from "@/routes/CollectionPage";
 import { PlaceholderPage } from "@/routes/PlaceholderPage";
 import { MasterDataPage } from "@/routes/MasterDataPage";
+import { ReleaseEditorPage, type ReleaseSearch } from "@/routes/ReleaseEditorPage";
 import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
+import { itemCountQuery, releaseQuery } from "@/lib/releases";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -63,6 +65,26 @@ const collectionRoute = createRoute({
   component: CollectionPage,
 });
 
+// Release-Editor: /release/neu (optional ?von=<id> als Vorlage) oder /release/<id>
+const releaseRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/release/$id",
+  validateSearch: (s: Record<string, unknown>): ReleaseSearch => ({
+    von: typeof s.von === "string" && s.von ? s.von : undefined,
+  }),
+  loaderDeps: ({ search }) => ({ von: search.von }),
+  // Datensatz vorab laden (beim Überfahren eines Links). Fehler zeigt die Seite.
+  loader: async ({ context, params, deps }) => {
+    const id = params.id === "neu" ? deps.von : params.id;
+    if (!id) return;
+    await Promise.allSettled([
+      context.queryClient.ensureQueryData(releaseQuery(id)),
+      params.id !== "neu" && context.queryClient.ensureQueryData(itemCountQuery(id)),
+    ]);
+  },
+  component: ReleaseEditorPage,
+});
+
 const cardsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/karten",
@@ -110,7 +132,7 @@ const masterDataRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([collectionRoute, cardsRoute, masterDataIndexRoute, masterDataRoute]),
+  appRoute.addChildren([collectionRoute, releaseRoute, cardsRoute, masterDataIndexRoute, masterDataRoute]),
 ]);
 
 export function makeRouter(queryClient: QueryClient) {
