@@ -51,7 +51,18 @@ cd /mnt/disk4/Websites/dev_hw
 docker compose up -d --build hw-dev
 ```
 
-- SSH: `ssh -p 2233 root@192.168.10.50` → Arbeitsordner `/docker/hw`
+- SSH: `ssh hw-dev` (Eintrag unten) → Arbeitsordner `/docker/hw`. In VS Code: Remote-SSH → `hw-dev` → `/docker/hw`
+
+  ```
+  # ~/.ssh/config auf dem Mac
+  Host hw-dev dev_hw
+      HostName 192.168.10.50
+      Port 2233
+      User root
+      IdentityFile ~/.ssh/id_ed25519
+      ServerAliveInterval 60
+      ServerAliveCountMax 3
+  ```
 - App: http://192.168.10.50:8108 (nur LAN/NetBird)
 - PocketBase-Admin: http://192.168.10.50:8108/_/
 

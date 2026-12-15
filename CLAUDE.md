@@ -2,13 +2,15 @@
 
 Private Sammlungsverwaltung für einen einzigen Benutzer. Oberfläche und Texte auf Deutsch.
 
+**Einstieg:** `docs/projektstand.md` enthält Ziel, Stand, nächste Schritte und Stolperfallen. Zuerst lesen.
+
 ## Stack
 - `web/`: React 19, TypeScript, Vite 8, Tailwind CSS v4 (Theme in `src/index.css`), TanStack Router (Code-basiert, `src/router.tsx`), TanStack Query, Motion (`motion/react`), PocketBase-JS-SDK
 - `pocketbase/`: PocketBase 0.40.6, offizielles Binary. Eigene Logik nur in JS-Hooks (`pb_hooks/*.pb.js`), Schema nur über Migrationen (`pb_migrations/`)
-- shadcn/ui ist geplant, kommt mit der Design-Runde (`npx shadcn@latest init` in `web/`)
+- shadcn/ui (Base UI, Radius 0) ist geplant: erster Schritt der Umsetzung von Design B (`npx shadcn@latest init` in `web/`)
 
 ## Regeln
-- **Design:** nur Dark Mode, keine Rundungen (Radius überall 0). Kein Light Mode, kein Theme-Toggle.
+- **Design:** Variante B „Datenblatt“ (Farben, Schrift, Aufbau: `docs/projektstand.md` Kap. 6, Entwürfe: https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31). Nur Dark Mode, keine Rundungen (Radius überall 0). Kein Light Mode, kein Theme-Toggle. Die Galerie zeigt die Karten aus dem Card Designer.
 - **Kein Benutzersystem.** Es gibt genau einen Datensatz in `owner`. Alle Collections haben die Regel `@request.auth.collectionName = "owner"`. Neue Collections bekommen dieselbe Regel.
 - **Login:** nur TOTP über `/api/hw/login`. Die Session ist das httpOnly-Cookie `hw_auth`. Der authStore des SDK bleibt leer. Nicht auf `pb.authStore` setzen.
 - **Dateien** sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
@@ -28,4 +30,5 @@ Auf dem Unraid-Host (nicht im Dev-Container): `cd /mnt/disk4/Websites/dev_hw && 
 
 ## Fachliche Grundlage
 - `docs/feldkatalog.md`: alle Felder der Eingabemasken, drei Ebenen (Stammdaten → Release → Exemplar)
-- `docs/architektur.md`: Entscheidungen zu Stack, Login und Betrieb
+- `docs/architektur.md`: Entscheidungen zu Stack, Login, Betrieb und Design
+- `docs/projektstand.md`: Gesamtstand, Roadmap, Stolperfallen

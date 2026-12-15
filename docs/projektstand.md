@@ -1,0 +1,232 @@
+# HW – Projektstand und Übergabe
+
+Stand: 15.12.2026 · Repo: `github.com/deakbot/dev_hw` (privat, Branch `main`)
+
+Diese Datei fasst alles zusammen, was bisher entschieden, gebaut und getestet wurde, und was als Nächstes kommt. Sie ist der Einstieg für die Weiterarbeit in VS Code (Remote-SSH in den Dev-Container). Ergänzend gibt es:
+- `CLAUDE.md`: Regeln für die Arbeit am Code
+- `docs/feldkatalog.md`: alle Felder der Eingabemasken
+- `docs/architektur.md`: Entscheidungen zu Stack, Login, Betrieb und Design
+- `README.md`: Einrichtung und Befehle
+
+---
+
+## 1. Ziel
+
+Eine private Web-App zur Verwaltung der **eigenen** Hot-Wheels-Sammlung unter **https://hw.deak.it**.
+
+Anforderungen (vom Auftraggeber):
+- **Keine fest vorgegebenen Reihen.** Kategorien (Mainline, Premium, Collectors …), Serien und Unterserien werden selbst angelegt.
+- **TH und STH** sind feste Merkmale. Dazu kommen Chase und Limitiert.
+- **Mehrere Exemplare** pro Auto. Ein Exemplar kann als **Error** gekennzeichnet werden (mit Error-Typen, Beschreibung und Fotos).
+- **Bilder hochladen** (Fotos je Exemplar, Logos je Einordnung).
+- **Logos** für jeden Bereich der Einordnung: Kategorie, Serie, Unterserie, Händler.
+- **Card Designer:** Die Blisterkarten haben sich von Jahr zu Jahr verändert. Vorlagen werden selbst gestaltet (Grundform fast gleich, je Release anpassbar). Die Karte wird in der App angezeigt und als PNG/PDF **in Originalgröße** exportiert.
+- **Die Galerie zeigt die Karten aus dem Card Designer.**
+- **Live-Suche mit Debounce** und **Filter nach allen Kriterien**.
+- Nur die eigene Sammlung: keine Wunschliste, keine importierten Checklisten oder Fremddaten.
+- **Ein Benutzer, keine Benutzerverwaltung, alles hinter dem Login.** Login **nur per TOTP** (Code aus Bitwarden).
+
+---
+
+## 2. Infrastruktur
+
+| Was | Wert |
+|---|---|
+| Server | Unraid 7.4.1 auf `192.168.10.50`, Docker 29.8, Compose v2.40 |
+| Code | `/mnt/disk4/Websites/dev_hw` (dieses Repo) → im Dev-Container `/docker/hw` |
+| Dev-Daten | `dev_hw/data/dev/pb_data` (nicht im Git) |
+| Prod-Daten | `/mnt/disk4/Websites/prod_hw/pb_data` (außerhalb des Repos, für den Dev-Container unsichtbar) |
+| Dev-Container | `hw-dev`: SSH **2233**, Vite **8108** (nur LAN/NetBird), PocketBase intern 8090 |
+| Prod-Container | `hw-prod`: Port **8106** → NPM-Host `hw.deak.it` → Cloudflare Tunnel |
+| Proxy-Kette | Cloudflare Tunnel (`cloudflared`) → Nginx Proxy Manager → Container. TLS endet bei Cloudflare, NPM-Hosts haben kein Zertifikat |
+| Backup | vorhandenes User-Script sichert alle Websites (`dev_hw` und `prod_hw`) auf die UNAS |
+| GitHub | Account `deakbot`. Der Host selbst hat keinen GitHub-Schlüssel. Im Dev-Container liegt er über `devhome-boti` (`~/.ssh/github_vps`). Git-Arbeit daher im Container |
+
+### SSH-Eintrag für VS Code (`~/.ssh/config` auf dem Mac)
+
+```
+Host hw-dev dev_hw
+    HostName 192.168.10.50
+    Port 2233
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+```
+
+In VS Code: „Remote-SSH: Connect to Host…“ → `hw-dev` → Ordner `/docker/hw` öffnen (oder `hw.code-workspace`).
+Der Schlüssel muss in `dev_hw/ssh-config/authorized_keys` stehen. Die Datei wurde von safe-sleep übernommen, enthält also dieselben Schlüssel.
+
+---
+
+## 3. Stack
+
+| Teil | Technik (Version im Repo) |
+|---|---|
+| App | React 19.3, TypeScript 7, Vite 8.4 (SPA) |
+| Styling | Tailwind CSS 4.3 (Theme in `web/src/index.css`), Motion 15 (`motion/react`), lucide-react |
+| Routing/Daten | TanStack Router 1.171 (Code-basiert, `web/src/router.tsx`), TanStack Query 5.108, PocketBase-JS-SDK 0.29 |
+| Backend | PocketBase **0.40.6**, offizielles Binary, SHA-256 im Dockerfile gepinnt. Eigene Logik in JS-Hooks, Schema als JS-Migrationen |
+| Laufzeit | Node 24 im Dev-Container, Alpine im Prod-Image |
+| Geplant | shadcn/ui mit Base UI (Radius 0), React Hook Form + Zod, Konva/react-konva für den Card Designer |
+
+Warum JS-Hooks statt einer Go-Erweiterung: Sie laufen mit dem offiziellen Binary, brauchen keinen Compile-Schritt und laden im Dev-Container bei Änderungen sofort neu. Die TOTP-Prüfung (HMAC-SHA-1) ist selbst implementiert und gegen die RFC-Testvektoren getestet, weil die JSVM kein SHA-1 bietet.
+
+---
+
+## 4. Login (fertig, getestet)
+
+- `POST /api/hw/login {code}` prüft den TOTP-Code (SHA-1, 30 s, **8 Stellen**, die Bitwarden nachweislich korrekt erzeugt) und setzt das httpOnly-Cookie `hw_auth` (Secure in Prod, SameSite=Strict, 30 Tage).
+- Eine Middleware (Priorität -1021) setzt das Cookie als Authorization-Header, bevor PocketBase das Token prüft (Priorität -1020). Der authStore des SDK bleibt leer.
+- Schutz:
+  - Nach 5 Fehlversuchen greift eine globale Sperre: 1 min, bei jedem weiteren Fehlversuch doppelt so lang, max. 24 h.
+  - Jeder Code gilt nur einmal (Replay-Schutz).
+  - Rate-Limit auf der Login-Route.
+- `POST /api/hw/logout`, `POST /api/hw/logout-all` (erneuert den Token-Key), `GET /api/hw/session`
+- Das Admin-UI `/_/` und der Superuser-Login liefern 404, sobald Proxy-Header da sind (`HW_ADMIN_LAN_ONLY=1` in Prod). Erreichbar nur direkt: Prod `http://192.168.10.50:8106/_/`, Dev `http://192.168.10.50:8108/_/`.
+- CLI: `hw totp init [6|8]`, `hw totp activate <code>`, `hw totp status`, `hw totp unlock`. `hw` = pocketbase mit den Container-Pfaden.
+- Dateien: `pocketbase/pb_hooks/auth.pb.js`, `cli.pb.js`, `lib/auth.js`, `lib/totp.js`
+
+**Stand Dev:** TOTP aktiv (8 Stellen, Bitwarden-Eintrag „HW dev“), Superuser angelegt, Login in der App funktioniert.
+
+---
+
+## 5. Datenmodell (Migrationen in `pocketbase/pb_migrations/`)
+
+Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
+
+| Collection | Inhalt |
+|---|---|
+| `owner` | Auth-Collection mit genau einem Datensatz, Passwort-Login aus. Token gilt 30 Tage |
+| `auth_state` | TOTP-Secret, Stellen, letzter Schritt, Fehlversuche, Sperre (nur Superuser) |
+| `categories` | Name, **logo**, Farbe, Sortierung, Notiz |
+| `series` | Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz |
+| `subseries` | Name, **logo**, Serie, Jahr, Notiz |
+| `retailers` | Name, **logo**, Edition, Notiz |
+| `paint_types`, `wheel_types`, `storage_locations`, `error_types` | Auswahllisten (Name, Sortierung) |
+| `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau |
+| `releases` | A Identifikation · B Einordnung (+ `retailer`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
+| `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle, Lagerort |
+| `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
+
+Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
+Details zu jedem Feld: `docs/feldkatalog.md`.
+
+---
+
+## 6. Design: Variante B „Datenblatt“ (gewählt)
+
+Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31
+
+- Nur Dark Mode, **keine Rundungen**
+- Navigation oben (Sammlung · Card Designer · Stammdaten · Abmelden)
+- Farben:
+
+| Rolle | Wert |
+|---|---|
+| Grund | `#07090C` |
+| Fläche | `#0D1117` |
+| Fläche 2 | `#131A23` |
+| Linie | `#1F2833` |
+| Text | `#E6EDF5` |
+| gedämpft | `#8A97A8` |
+| Akzent | `#3D9BFF` |
+| STH | `#E8B931` |
+| TH | `#C9CED6` |
+| Error | `#F87171` |
+
+- Schrift: IBM Plex Sans, Beschriftungen in IBM Plex Mono (Großbuchstaben, Sperrung 0.08em)
+- Abschnitte im Editor nummeriert: 01 Identifikation · 02 Einordnung · 03 Seltenheit · 04 Aussehen
+- **Galerie:** Raster aus Karten im Hochformat (`card_preview`), darunter Toy-Nr., Jahr und Markierungen (Chase, Error, ×Anzahl). TH/STH erkennt man an der Flamme auf der Karte.
+- **Tabelle** als zweite Ansicht, umschaltbar. Live-Suche und Filter-Chips gelten für beide.
+- **Einordnung:** Logo-Kachel neben jeder Auswahl. Logos werden zentral in den Stammdaten gepflegt.
+- **Stammdaten:** links die Bereiche, Mitte Liste mit Logo-Spalte, rechts das Bearbeiten-Panel mit Logo-Upload
+
+Das aktuelle Gerüst in `web/` nutzt noch die vorläufigen Farben (Orange, Seitenleiste). Das Umsetzen von Variante B ist der erste offene Schritt.
+
+---
+
+## 7. Was fertig ist
+
+- [x] Serveranalyse, Stack-Entscheidung, Feldkatalog
+- [x] Repo, Docker-Setup (`Dockerfile.unraid`, `Dockerfile`, `docker-compose.yml`, `deploy.sh`)
+- [x] Dev-Container läuft auf Unraid
+- [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
+- [x] Datenmodell (2 Migrationen, hoch und runter getestet)
+- [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
+- [x] Design-Entwürfe, Variante B gewählt
+- [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
+
+Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
+Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Container und `docker restart hw-dev` auf dem Host.
+
+---
+
+## 8. Nächste Schritte (empfohlene Reihenfolge)
+
+1. **Design B ins Gerüst übernehmen**
+   - Tokens in `web/src/index.css`
+   - IBM Plex über `@fontsource` (keine externen Fonts)
+   - Navigation oben statt Seitenleiste
+   - `npx shadcn@latest init` (Base UI, Radius 0) und die benötigten Komponenten
+2. **Stammdaten-UI**
+   - Liste je Bereich, Anlegen/Bearbeiten/Löschen, Logo-Upload
+   - Schutz: Löschen nur, wenn nichts mehr darauf verweist
+3. **Release-Editor**
+   - Abschnitte 01–04 + Karte
+   - Exemplare mit Fotos (`item_photos`) und Error-Typen
+   - React Hook Form + Zod
+4. **Sammlung**
+   - Galerie (Karten) und Tabelle
+   - Alle Filter aus Feldkatalog Kap. 7 im URL-State
+   - Duplikate und „mit/ohne Foto“ über eine View-Collection oder Hooks
+5. **Card Designer**
+   - Konva, Vorlagen in mm
+   - Platzhalter für Felder und Logos, TH/STH-Flamme
+   - Anpassungen je Release
+   - Export: PNG mit 300 dpi und PDF in exakter Größe
+   - `card_preview` beim Speichern erzeugen
+6. **Produktion**
+   - `./deploy.sh` auf dem Host
+   - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
+   - NPM-Host `hw.deak.it` → `192.168.10.50:8106`, Cloudflare Public Hostname
+7. Danach: Statistik/Dashboard, Export/Backup aus der App (optional)
+
+### Offene Punkte
+- Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
+- Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
+- PDF-Export: Bibliothek wählen (jsPDF/pdf-lib im Browser oder der vorhandene Gotenberg-Container).
+- Code-Splitting: Das Bundle ist knapp über 500 kB. Der Card Designer sollte per Lazy Load nachgeladen werden.
+
+---
+
+## 9. Stolperfallen
+
+- **JS-Hooks:** Jeder Handler läuft isoliert. Module innerhalb des Handlers mit `require(\`${__hooks}/lib/…\`)` laden. Top-Level-Variablen sind im Handler nicht sichtbar.
+- **CLI-Ausgaben** der eigenen Befehle (`cmd.println`) gehen auf stderr.
+- **Hooks und Migrationen** liegen in `pocketbase/`. Im Admin-UI geänderte Collections erzeugen automatisch Migrationsdateien. Die gehören ins Git.
+- **SDK:** `pb.autoCancellation(false)` ist gesetzt (Live-Suche). Gleiche Origin `/`, Vite proxyt `/api` und `/_/` auf 8090.
+- **Vite im Container** braucht Polling (`usePolling`), weil die Dateien auf dem Unraid-Share liegen.
+- **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
+- **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
+
+---
+
+## 10. Befehle
+
+```bash
+# Dev-Container (Unraid-Host)
+docker compose up -d --build hw-dev
+docker restart hw-dev
+docker logs --tail 50 hw-dev
+
+# im Dev-Container (/docker/hw)
+hw totp status
+hw migrate create <name>
+cd web && npm run typecheck && npm run build
+npm test && npm run test:e2e
+
+# Produktion (Unraid-Host)
+./deploy.sh
+docker exec -it hw-prod hw totp init
+```
