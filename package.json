@@ -3,6 +3,6 @@
   "private": true,
   "scripts": {
     "test": "node --test pocketbase/tests/totp.test.mjs",
-    "test:e2e": "PB_BIN=${PB_BIN:-pocketbase} node --test --test-timeout=300000 pocketbase/tests/auth.e2e.mjs"
+    "test:e2e": "PB_BIN=${PB_BIN:-pocketbase} node --test --test-timeout=300000 pocketbase/tests/*.e2e.mjs"
   }
 }

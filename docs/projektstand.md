@@ -110,6 +110,11 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
 
 Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
+
+**Stammdaten-Schutz** (`pocketbase/pb_hooks/masterdata.pb.js`, `lib/refs.js`):
+- `GET /api/hw/usage/{collection}` zählt je Datensatz, wer darauf verweist: `{ "<id>": { total, by: { releases: n, series: m } } }`. Die Verweise werden aus dem Schema ermittelt (alle Relationsfelder auf die Collection, auch Mehrfachrelationen wie `items.error_types`).
+- Löschen eines Stammdatensatzes mit Verweisen liefert 400 „Wird noch verwendet: …“. Ohne die Sperre würde PocketBase optionale Verweise still leeren.
+- Tests: `pocketbase/tests/masterdata.e2e.mjs`. Gemeinsamer Aufbau aller E2E-Tests (PocketBase starten, TOTP, Login): `pocketbase/tests/helpers.mjs`. `npm run test:e2e` führt alle `*.e2e.mjs` aus.
 Details zu jedem Feld: `docs/feldkatalog.md`.
 
 ---
@@ -173,6 +178,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Repo, Docker-Setup (`Dockerfile.unraid`, `Dockerfile`, `docker-compose.yml`, `deploy.sh`)
 - [x] Dev-Container läuft auf Unraid
 - [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
+- [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt

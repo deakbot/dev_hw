@@ -3,92 +3,23 @@
 // ein und prüft Login, Cookie, Rechte, Replay-Schutz, Sperre und Admin-Sperre.
 //
 // Aufruf: PB_BIN=/usr/local/bin/pocketbase node --test pocketbase/tests/auth.e2e.mjs
+// Aufbau (PocketBase starten, TOTP einrichten): helpers.mjs
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
+import { startPocketBase } from "./helpers.mjs";
 
-const require = createRequire(import.meta.url);
-const t = require("../pb_hooks/lib/totp.js");
-
-const here = dirname(fileURLToPath(import.meta.url));
-const PB = process.env.PB_BIN || "pocketbase";
-const PORT = 18090 + Math.floor(Math.random() * 500);
-const BASE = `http://127.0.0.1:${PORT}`;
-const dir = mkdtempSync(join(tmpdir(), "hw-e2e-"));
-const common = [
-  `--dir=${dir}`,
-  `--hooksDir=${join(here, "../pb_hooks")}`,
-  `--migrationsDir=${join(here, "../pb_migrations")}`,
-  "--hooksWatch=false",
-];
-let server;
-let secret;
-let lastStepUsed = -1;
-
-// CLI-Ausgaben (cobra) landen auf stderr, deshalb beide Kanäle einsammeln
-function cli(...args) {
-  const r = spawnSync(PB, [...args, ...common], { encoding: "utf8", env: { ...process.env } });
-  if (r.status !== 0) throw new Error(`pocketbase ${args.join(" ")} fehlgeschlagen:\n${r.stderr}`);
-  return `${r.stdout}\n${r.stderr}`;
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// Code für den nächsten noch nicht benutzten Zeitschritt
-async function freshCode() {
-  for (;;) {
-    // erlaubt sind der aktuelle Schritt und je einer davor/danach
-    const now = t.step(Date.now() / 1000, 30);
-    for (let s = now - 1; s <= now + 1; s++) {
-      if (s > lastStepUsed) {
-        lastStepUsed = s;
-        return t.hotp(t.base32Decode(secret), s, 8);
-      }
-    }
-    await sleep(1000);
-  }
-}
-
-async function login(code, headers = {}) {
-  return fetch(`${BASE}/api/hw/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify({ code }),
-  });
-}
+let pb;
+let BASE;
+let cli;
+let freshCode;
+let login;
 
 before(async () => {
-  // Migrationen anwenden (legt Collections und auth_state an)
-  cli("migrate", "up");
-  const out = cli("totp", "init");
-  secret = out.match(/secret=([A-Z2-7]+)/)[1];
-  const s = t.step(Date.now() / 1000, 30);
-  cli("totp", "activate", t.hotp(t.base32Decode(secret), s, 8));
-  lastStepUsed = s;
-
-  server = spawn(PB, ["serve", `--http=127.0.0.1:${PORT}`, ...common], {
-    env: { ...process.env, HW_ADMIN_LAN_ONLY: "1" },
-    stdio: "ignore",
-  });
-  for (let i = 0; i < 50; i++) {
-    try {
-      const r = await fetch(`${BASE}/api/health`);
-      if (r.ok) return;
-    } catch {}
-    await sleep(200);
-  }
-  throw new Error("PocketBase startet nicht");
+  pb = await startPocketBase({ HW_ADMIN_LAN_ONLY: "1" });
+  ({ base: BASE, cli, freshCode, login } = pb);
 });
 
-after(() => {
-  server?.kill();
-  rmSync(dir, { recursive: true, force: true });
-});
+after(() => pb?.stop());
 
 test("ohne Login: Session 401, Daten gesperrt", async () => {
   assert.equal((await fetch(`${BASE}/api/hw/session`)).status, 401);
