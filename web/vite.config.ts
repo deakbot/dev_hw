@@ -13,6 +13,12 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  // Alle Quelldateien beim Start nach Abhängigkeiten durchsuchen. Sonst
+  // entdeckt Vite neue Pakete erst im Browser, baut den Cache neu und liefert
+  // bis dahin 504 "Outdated Optimize Dep" – die Seite bleibt weiß.
+  optimizeDeps: {
+    entries: ["index.html", "src/**/*.{ts,tsx}"],
+  },
   server: {
     host: true,
     port: 5173,

@@ -225,6 +225,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **Hooks und Migrationen** liegen in `pocketbase/`. Im Admin-UI geänderte Collections erzeugen automatisch Migrationsdateien. Die gehören ins Git.
 - **SDK:** `pb.autoCancellation(false)` ist gesetzt (Live-Suche). Gleiche Origin `/`, Vite proxyt `/api` und `/_/` auf 8090.
 - **Vite im Container** braucht Polling (`usePolling`), weil die Dateien auf dem Unraid-Share liegen.
+- **Weiße Seite nach `npm install`:** Vite liefert dann für neue Pakete 504 „Outdated Optimize Dep“. `optimizeDeps.entries` in `vite.config.ts` beugt vor. Tritt es trotzdem auf: `rm -rf web/node_modules/.vite && touch web/vite.config.ts` (Vite startet intern neu), danach die Seite neu laden.
 - **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
 - **shadcn-Farben:** `accent` ist die Hover-Fläche, die Akzentfarbe ist `primary`. `shadcn add` ohne `--overwrite`, sonst gehen die Anpassungen an Design B verloren (Kap. 6).
 - **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
