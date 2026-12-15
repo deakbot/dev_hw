@@ -1,0 +1,209 @@
+// Beschreibung der Stammdaten-Bereiche. Liste, Formular und Validierung der
+// Stammdaten-Seite werden daraus erzeugt. Felder laut docs/feldkatalog.md Kap. 2
+// und Schema in pocketbase/pb_migrations/.
+
+import type { RecordModel } from "pocketbase";
+
+export type FieldDef = {
+  name: string;
+  label: string;
+  /** über beide Spalten des Formulars */
+  wide?: boolean;
+  required?: boolean;
+} & (
+  | { kind: "text"; max: number }
+  | { kind: "textarea" }
+  | { kind: "number"; min?: number; max?: number; placeholder?: string }
+  | { kind: "color" }
+  | { kind: "relation"; collection: string }
+);
+
+export interface ColumnDef {
+  /** Feldname im Datensatz */
+  key: string;
+  label: string;
+  kind: "text" | "mono" | "relation" | "color";
+}
+
+export interface Area {
+  slug: string;
+  collection: string;
+  label: string;
+  /** Einzahl für „… anlegen“ und „… bearbeiten“ */
+  singular: string;
+  group: "Einordnung" | "Auswahllisten";
+  logo: boolean;
+  sort: string;
+  expand?: string;
+  columns: ColumnDef[];
+  fields: FieldDef[];
+}
+
+const NAME = (max: number): FieldDef => ({ name: "name", label: "Name", kind: "text", max, required: true, wide: true });
+const NOTE: FieldDef = { name: "note", label: "Notiz", kind: "textarea", wide: true };
+const SORT: FieldDef = { name: "sort", label: "Sortierung", kind: "number", placeholder: "0" };
+const YEAR: FieldDef = { name: "year", label: "Jahr", kind: "number", min: 1968, max: 2100 };
+
+export const AREAS: Area[] = [
+  {
+    slug: "kategorien",
+    collection: "categories",
+    label: "Kategorien",
+    singular: "Kategorie",
+    group: "Einordnung",
+    logo: true,
+    sort: "sort,name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "color", label: "Farbe", kind: "color" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
+    ],
+    fields: [NAME(120), { name: "color", label: "Farbe", kind: "color" }, SORT, NOTE],
+  },
+  {
+    slug: "serien",
+    collection: "series",
+    label: "Serien",
+    singular: "Serie",
+    group: "Einordnung",
+    logo: true,
+    sort: "-year,name",
+    expand: "category,card_template",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "category", label: "Kategorie", kind: "relation" },
+      { key: "year", label: "Jahr", kind: "mono" },
+      { key: "size", label: "Modelle", kind: "mono" },
+      { key: "card_template", label: "Kartenvorlage", kind: "relation" },
+    ],
+    fields: [
+      NAME(160),
+      { name: "category", label: "Kategorie", kind: "relation", collection: "categories", required: true },
+      YEAR,
+      { name: "size", label: "Modelle in Serie", kind: "number", min: 0, max: 1000 },
+      { name: "card_template", label: "Kartenvorlage", kind: "relation", collection: "card_templates", wide: true },
+      NOTE,
+    ],
+  },
+  {
+    slug: "unterserien",
+    collection: "subseries",
+    label: "Unterserien",
+    singular: "Unterserie",
+    group: "Einordnung",
+    logo: true,
+    sort: "-year,name",
+    expand: "series",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "series", label: "Serie", kind: "relation" },
+      { key: "year", label: "Jahr", kind: "mono" },
+    ],
+    fields: [
+      NAME(160),
+      { name: "series", label: "Serie", kind: "relation", collection: "series", required: true, wide: true },
+      YEAR,
+      NOTE,
+    ],
+  },
+  {
+    slug: "haendler",
+    collection: "retailers",
+    label: "Händler",
+    singular: "Händler",
+    group: "Einordnung",
+    logo: true,
+    sort: "name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "edition", label: "Edition", kind: "text" },
+    ],
+    fields: [NAME(120), { name: "edition", label: "Edition", kind: "text", max: 120, wide: true }, NOTE],
+  },
+  {
+    slug: "lackarten",
+    collection: "paint_types",
+    label: "Lackarten",
+    singular: "Lackart",
+    group: "Auswahllisten",
+    logo: false,
+    sort: "sort,name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
+    ],
+    fields: [NAME(120), SORT],
+  },
+  {
+    slug: "radtypen",
+    collection: "wheel_types",
+    label: "Radtypen",
+    singular: "Radtyp",
+    group: "Auswahllisten",
+    logo: false,
+    sort: "sort,name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
+    ],
+    fields: [NAME(120), SORT, NOTE],
+  },
+  {
+    slug: "lagerorte",
+    collection: "storage_locations",
+    label: "Lagerorte",
+    singular: "Lagerort",
+    group: "Auswahllisten",
+    logo: false,
+    sort: "sort,name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
+    ],
+    fields: [NAME(120), SORT, NOTE],
+  },
+  {
+    slug: "error-typen",
+    collection: "error_types",
+    label: "Error-Typen",
+    singular: "Error-Typ",
+    group: "Auswahllisten",
+    logo: false,
+    sort: "sort,name",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "sort", label: "Sortierung", kind: "mono" },
+    ],
+    fields: [NAME(120), SORT],
+  },
+];
+
+export const AREA_BY_SLUG: Record<string, Area> = Object.fromEntries(AREAS.map((a) => [a.slug, a]));
+
+export type MasterRecord = RecordModel & Record<string, unknown>;
+
+/** Nutzung je Datensatz aus GET /api/hw/usage/{collection} */
+export type Usage = Record<string, { total: number; by: Record<string, number> }>;
+
+const USAGE_LABEL: Record<string, [string, string]> = {
+  releases: ["Release", "Releases"],
+  items: ["Exemplar", "Exemplare"],
+  series: ["Serie", "Serien"],
+  subseries: ["Unterserie", "Unterserien"],
+  card_templates: ["Kartenvorlage", "Kartenvorlagen"],
+};
+
+export function usageText(by: Record<string, number>): string {
+  return Object.entries(by)
+    .map(([c, n]) => {
+      const [one, many] = USAGE_LABEL[c] ?? [c, c];
+      return `${n} ${n === 1 ? one : many}`;
+    })
+    .join(", ");
+}
+
+/** Anzeigename eines verknüpften Datensatzes (Serie mit Jahr) */
+export function optionLabel(r: Record<string, unknown>): string {
+  const name = String(r.name ?? "");
+  return r.year ? `${name} · ${r.year}` : name;
+}

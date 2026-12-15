@@ -11,6 +11,8 @@ import { AppShell } from "@/components/AppShell";
 import { LoginPage } from "@/routes/LoginPage";
 import { CollectionPage } from "@/routes/CollectionPage";
 import { PlaceholderPage } from "@/routes/PlaceholderPage";
+import { MasterDataPage } from "@/routes/MasterDataPage";
+import { AREAS, AREA_BY_SLUG } from "@/lib/masterdata";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -67,20 +69,37 @@ const cardsRoute = createRoute({
   component: () => <PlaceholderPage title="Card Designer" text="Vorlagen für die Blisterkarten, Export als PNG und PDF in Originalgröße." />,
 });
 
-const masterDataRoute = createRoute({
+// /stammdaten → erster Bereich
+const masterDataIndexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/stammdaten",
-  component: () => (
-    <PlaceholderPage
-      title="Stammdaten"
-      text="Kategorien, Serien, Unterserien, Händler, Lackarten, Radtypen, Lagerorte und Error-Typen."
-    />
-  ),
+  beforeLoad: () => {
+    throw redirect({ to: "/stammdaten/$area", params: { area: AREAS[0].slug }, search: { id: undefined } });
+  },
+});
+
+export interface MasterDataSearch {
+  /** ID des bearbeiteten Eintrags oder "neu" */
+  id?: string;
+}
+
+const masterDataRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/stammdaten/$area",
+  validateSearch: (s: Record<string, unknown>): MasterDataSearch => ({
+    id: typeof s.id === "string" && s.id ? s.id : undefined,
+  }),
+  beforeLoad: ({ params }) => {
+    if (!AREA_BY_SLUG[params.area]) {
+      throw redirect({ to: "/stammdaten/$area", params: { area: AREAS[0].slug }, search: { id: undefined } });
+    }
+  },
+  component: MasterDataPage,
 });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([collectionRoute, cardsRoute, masterDataRoute]),
+  appRoute.addChildren([collectionRoute, cardsRoute, masterDataIndexRoute, masterDataRoute]),
 ]);
 
 export function makeRouter(queryClient: QueryClient) {

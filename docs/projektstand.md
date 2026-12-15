@@ -68,7 +68,8 @@ Der Schlüssel muss in `dev_hw/ssh-config/authorized_keys` stehen. Die Datei wur
 | Routing/Daten | TanStack Router 1.171 (Code-basiert, `web/src/router.tsx`), TanStack Query 5.108, PocketBase-JS-SDK 0.29 |
 | Backend | PocketBase **0.40.6**, offizielles Binary, SHA-256 im Dockerfile gepinnt. Eigene Logik in JS-Hooks, Schema als JS-Migrationen |
 | Laufzeit | Node 24 im Dev-Container, Alpine im Prod-Image |
-| Geplant | React Hook Form + Zod, Konva/react-konva für den Card Designer |
+| Formulare | React Hook Form + Zod 4, Meldungen mit sonner (fest dunkel) |
+| Geplant | Konva/react-konva für den Card Designer |
 
 Warum JS-Hooks statt einer Go-Erweiterung: Sie laufen mit dem offiziellen Binary, brauchen keinen Compile-Schritt und laden im Dev-Container bei Änderungen sofort neu. Die TOTP-Prüfung (HMAC-SHA-1) ist selbst implementiert und gegen die RFC-Testvektoren getestet, weil die JSVM kein SHA-1 bietet.
 
@@ -168,6 +169,13 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - **Shell:** `components/AppShell.tsx`, Kopfzeile mit „HW/DB“, Navigation in Mono mit Unterstrich im Akzent, Inhalt max. 1360 px. Seitenkopf: `components/PageHeader.tsx`.
 - **Markierungen:** `Badge` hat die Varianten `sth`, `th`, `chase`, `limited`, `error`. Für den Status: `components/StatusBadge.tsx`.
 - **shadcn:** `npx shadcn@latest init -b base -p lyra`, `components.json` mit `iconLibrary: lucide`. Vorhanden: button, input, input-group, label, textarea, field, badge, select, combobox, checkbox, switch, toggle, toggle-group, dialog, alert-dialog, dropdown-menu, popover, tooltip (Provider in `main.tsx`), table, separator, skeleton, scroll-area. `cn` kommt aus shadcns Paket `cn` (ersetzt clsx + tailwind-merge).
+- **Stammdaten-Seite** (`/stammdaten/<bereich>?id=<id|neu>`): links die Bereiche (Einordnung: Kategorien, Serien, Unterserien, Händler · Auswahllisten: Lackarten, Radtypen, Lagerorte, Error-Typen), Mitte die Liste mit Logo, Suchfeld und Spalte „Verwendet“, rechts das Panel zum Anlegen und Bearbeiten.
+  - Alles wird aus `web/src/lib/masterdata.ts` erzeugt (Spalten, Felder, Pflichtfelder, Grenzen). Ein neues Feld oder ein neuer Bereich ist dort ein Eintrag.
+  - Formular: React Hook Form + Zod. Zahlen: leer = 0 = keine Angabe. Doppelte Namen meldet PocketBase am Feld („Schon vorhanden.“).
+  - Logo: Hochladen, Ersetzen, Entfernen. Die Änderung wird erst mit „Speichern“ übernommen. Anzeige über `components/LogoTile.tsx` mit File-Token (`hooks/useFileToken.ts`, erneuert alle 110 s).
+  - Verknüpfungen (Kategorie einer Serie, Serie einer Unterserie, Kartenvorlage) über `components/RelationCombobox.tsx` mit Suche. Serien erscheinen mit Jahr.
+  - Löschen: deaktiviert, solange der Eintrag verwendet wird (mit Hinweis, wer ihn verwendet). Sonst Rückfrage. Der Server sperrt zusätzlich.
+  - Kartenvorlagen fehlen bewusst in den Stammdaten. Sie werden im Card Designer gepflegt (Schritt 5).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -179,6 +187,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Dev-Container läuft auf Unraid
 - [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
 - [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
+- [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
@@ -193,9 +202,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 ## 8. Nächste Schritte (empfohlene Reihenfolge)
 
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
-2. **Stammdaten-UI**
-   - Liste je Bereich, Anlegen/Bearbeiten/Löschen, Logo-Upload
-   - Schutz: Löschen nur, wenn nichts mehr darauf verweist
+2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
 3. **Release-Editor**
    - Abschnitte 01–04 + Karte
    - Exemplare mit Fotos (`item_photos`) und Error-Typen
