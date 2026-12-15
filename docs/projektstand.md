@@ -225,7 +225,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
-- [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). **Im Browser noch nicht bestätigt**
+- [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). Im Browser bestätigt am 15.12.2026: Galerie/Tabelle, Filter samt Zurück im Browser, Platzhalter-Karte, Rückkehr aus dem Editor mit Filtern
 - [x] Datenmodell (4 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
@@ -242,7 +242,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
 3. ~~**Release-Editor**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“)
-4. ~~**Sammlung**~~ (umgesetzt, siehe Kap. 6 „Sammlung“; Bestätigung im Browser steht aus)
+4. ~~**Sammlung**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Sammlung“)
 5. **Card Designer**
    - Konva, Vorlagen in mm
    - Platzhalter für Felder und Logos, TH/STH-Flamme
