@@ -188,7 +188,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Dev-Container läuft auf Unraid
 - [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
 - [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
-- [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload
+- [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
