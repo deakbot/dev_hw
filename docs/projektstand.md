@@ -189,6 +189,14 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Ungespeicherte Änderungen: Rückfrage beim Verlassen (`useBlocker`, auch beim Schließen des Tabs).
   - Löschen ist gesperrt, solange Exemplare existieren. Der Server sperrt zusätzlich.
   - In der Sammlung führt jede Zeile in den Editor, oben rechts „Release anlegen“. Die Navigation markiert im Editor „Sammlung“.
+  - Die rechte Spalte liegt **außerhalb** des Release-`<form>`: React reicht Submit-Events durch Portale weiter, ein Exemplar-Dialog im Formular würde sonst auch das Release speichern. Die Kartenfelder hängen über `control` trotzdem am Formular.
+- **Exemplare** (`components/release/ItemsPanel.tsx`, Logik in `lib/items.ts`), rechts im Release-Editor nach dem Anlegen:
+  - Liste „Exemplar 1 · Originalverpackt“ mit Zustand, Lagerort, Preis, Fotoanzahl und Error-Markierung. Darunter alle Fotos des Releases, ein Klick öffnet das Exemplar.
+  - Dialog: Verpackung (Umschalter), Zustand Karte (nicht bei „lose“) und Auto, Lagerort, Error (Umschalter, dann Error-Typen zum Abhaken und Beschreibung), Kaufdatum, Preis in € (Komma oder Punkt), Bezugsquelle, Seriennummer, Notiz.
+  - Fotos: mehrere auf einmal wählen oder hineinziehen, Rolle je Foto (Vorderseite, Rückseite, Detail, Error, Lose, Sonstiges), entfernen. Erstes Foto wird Vorderseite, bei Error-Exemplaren danach „Error“. Alles wird erst mit „Speichern“ übernommen; schlägt ein Foto fehl, bleibt das Exemplar gespeichert und eine Meldung nennt die Datei.
+  - Speichern: Error aus → Typen und Beschreibung leer, „lose“ → Zustand Karte leer. Datum als `YYYY-MM-DD 00:00:00.000Z`, damit es beim Zurücklesen gleich bleibt.
+  - Löschen mit Rückfrage, die Fotos löscht PocketBase mit (`cascadeDelete`).
+  - Abfragen unter `["items", releaseId, …]` (Liste, Fotos, Anzahl), ein `invalidate` trifft alle.
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -201,7 +209,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] TOTP-Login inkl. CLI, Tests: 7 Unit-Tests (RFC-Vektoren), 6 Ende-zu-Ende-Tests
 - [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
 - [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
-- [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre (Backend: 3 Ende-zu-Ende-Tests; im Browser noch zu bestätigen)
+- [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
+- [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests; Editor und Exemplare im Browser noch zu bestätigen)
 - [x] Datenmodell (2 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
@@ -217,9 +226,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
-3. **Release-Editor**
-   - ~~Abschnitte 01–04 + Karte~~ (erledigt, siehe Kap. 6 „Release-Editor“)
-   - Exemplare mit Fotos (`item_photos`) und Error-Typen
+3. ~~**Release-Editor**~~ (erledigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“; Bestätigung im Browser steht aus)
 4. **Sammlung**
    - Galerie (Karten) und Tabelle
    - Alle Filter aus Feldkatalog Kap. 7 im URL-State
@@ -251,6 +258,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **Hooks und Migrationen** liegen in `pocketbase/`. Im Admin-UI geänderte Collections erzeugen automatisch Migrationsdateien. Die gehören ins Git.
 - **SDK:** `pb.autoCancellation(false)` ist gesetzt (Live-Suche). Gleiche Origin `/`, Vite proxyt `/api` und `/_/` auf 8090.
 - **Vite im Container** braucht Polling (`usePolling`), weil die Dateien auf dem Unraid-Share liegen.
+- **`crypto.randomUUID()`** gibt es nur in sicheren Kontexten (HTTPS, localhost). Die Dev-App läuft im LAN über HTTP, dort fehlt die Funktion.
 - **Weiße Seite nach `npm install`:** Vite liefert dann für neue Pakete 504 „Outdated Optimize Dep“. `optimizeDeps.entries` in `vite.config.ts` beugt vor. Tritt es trotzdem auf: `rm -rf web/node_modules/.vite && touch web/vite.config.ts` (Vite startet intern neu), danach die Seite neu laden.
 - **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
 - **shadcn-Farben:** `accent` ist die Hover-Fläche, die Akzentfarbe ist `primary`. `shadcn add` ohne `--overwrite`, sonst gehen die Anpassungen an Design B verloren (Kap. 6).

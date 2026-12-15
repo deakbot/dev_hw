@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Controller, useForm, useWatch, type Control } from "react-hook-form";
+import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ClientResponseError } from "pocketbase";
 import { toast } from "sonner";
@@ -24,21 +24,21 @@ import {
   type ReleaseValues,
 } from "@/lib/releases";
 import { useOptions } from "@/components/RelationCombobox";
+import { ItemsPanel } from "@/components/release/ItemsPanel";
 import { useFileToken } from "@/hooks/useFileToken";
 import {
   CheckField,
   ChoiceField,
   ClassificationField,
   FieldGrid,
-  FieldShell,
   NumberPairField,
   RelationField,
   Section,
+  SegmentField,
   TextAreaField,
   TextField,
 } from "@/components/release/fields";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,7 +49,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
 
 export interface ReleaseSearch {
   /** beim Anlegen: Felder aus diesem Release übernehmen (Farbvariante) */
@@ -283,13 +282,13 @@ function ReleaseForm({
         </div>
       </div>
 
-      <form
-        id="release-form"
-        noValidate
-        onSubmit={form.handleSubmit((v) => save.mutate(v), () => toast.error("Bitte die markierten Felder prüfen."))}
-        className="flex flex-wrap items-start gap-5"
-      >
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+      <div className="flex flex-wrap items-start gap-5">
+        <form
+          id="release-form"
+          noValidate
+          onSubmit={form.handleSubmit((v) => save.mutate(v), () => toast.error("Bitte die markierten Felder prüfen."))}
+          className="flex min-w-0 flex-[999_1_560px] flex-col gap-5"
+        >
           <Section no="01" title="Identifikation">
             <FieldGrid>
               <TextField control={control} name="name" label="Modellname (Casting)" required wide autoFocus={isNew} />
@@ -344,7 +343,15 @@ function ReleaseForm({
 
           <Section no="03" title="Seltenheit">
             <FieldGrid>
-              <StatusField control={control} />
+              <SegmentField
+                control={control}
+                name="status"
+                label="Status"
+                wide
+                choices={STATUS_CHOICES}
+                onClass={STATUS_ON}
+                hintFor={(v) => STATUS_HINT[v as Status] || undefined}
+              />
               <TextField control={control} name="edition_size" label="Auflage" mono numeric placeholder="z. B. 4500" />
               <div className="col-span-full flex flex-wrap gap-x-6 gap-y-1">
                 <CheckField control={control} name="real_riders" label="Real Riders" />
@@ -383,17 +390,20 @@ function ReleaseForm({
               <TextAreaField control={control} name="notes" label="Notizen" wide rows={4} />
             </FieldGrid>
           </Section>
-        </div>
+        </form>
 
+        {/* Außerhalb des Formulars: Die Exemplare speichern eigenständig.
+            Die Kartenfelder hängen über control trotzdem am Release-Formular. */}
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
           <CardPanel control={control} record={record} />
+          {record && <ItemsPanel release={record} />}
           {isNew && (
             <div className="border border-dashed p-5 text-sm text-muted-foreground">
               Exemplare und Fotos kommen nach dem Anlegen dazu.
             </div>
           )}
         </div>
-      </form>
+      </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
@@ -434,7 +444,7 @@ function ReleaseForm({
   );
 }
 
-/** Status als Umschalter. Die gewählte Stufe erscheint in ihrer Farbe. */
+/** Gewählte Status-Stufe in ihrer Farbe */
 const STATUS_ON: Record<Status, string> = {
   normal: "aria-pressed:bg-muted aria-pressed:text-foreground",
   th: "aria-pressed:bg-th aria-pressed:text-background",
@@ -442,41 +452,6 @@ const STATUS_ON: Record<Status, string> = {
   chase: "aria-pressed:bg-chase aria-pressed:text-background",
   limited: "aria-pressed:bg-foreground aria-pressed:text-background",
 };
-
-function StatusField({ control }: { control: Control<ReleaseValues> }) {
-  return (
-    <Controller
-      control={control}
-      name="status"
-      render={({ field, fieldState }) => (
-        <FieldShell label="Status" required wide error={fieldState.error} hint={STATUS_HINT[field.value] || undefined}>
-          <ToggleGroup
-            aria-label="Status"
-            spacing={0}
-            variant="outline"
-            value={[field.value]}
-            // Abwählen ist nicht möglich: Ein Klick auf die gewählte Stufe ändert nichts
-            onValueChange={(v) => v[0] && field.onChange(v[0])}
-            className="w-full"
-          >
-            {STATUS_CHOICES.map((s) => (
-              <ToggleGroupItem
-                key={s.value}
-                value={s.value}
-                className={cn(
-                  "h-11 flex-1 text-[13px] text-muted-foreground aria-pressed:font-semibold",
-                  STATUS_ON[s.value],
-                )}
-              >
-                {s.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </FieldShell>
-      )}
-    />
-  );
-}
 
 /** Karte: Kartentyp, Vorlage (Standard aus der Serie) und Vorschau */
 function CardPanel({ control, record }: { control: Control<ReleaseValues>; record?: ReleaseRecord }) {

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 export const INPUT = "h-11 bg-background dark:bg-background";
@@ -109,7 +110,15 @@ export function TextField<T extends FieldValues>({
   placeholder,
   autoFocus,
   upper,
-}: Props<T> & { mono?: boolean; numeric?: boolean; placeholder?: string; autoFocus?: boolean; upper?: boolean }) {
+  type,
+}: Props<T> & {
+  mono?: boolean;
+  numeric?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+  upper?: boolean;
+  type?: "text" | "date";
+}) {
   const id = `f-${name}`;
   return (
     <Controller
@@ -120,6 +129,7 @@ export function TextField<T extends FieldValues>({
           <Input
             id={id}
             {...field}
+            type={type}
             inputMode={numeric ? "numeric" : undefined}
             placeholder={placeholder}
             autoFocus={autoFocus}
@@ -248,6 +258,62 @@ export function ChoiceField<T extends FieldValues>({
               ))}
             </SelectContent>
           </Select>
+        </FieldShell>
+      )}
+    />
+  );
+}
+
+/**
+ * Umschalter für eine Pflichtauswahl mit wenigen Werten (Status, Verpackung).
+ * Abwählen ist nicht möglich. onClass färbt die gewählte Stufe.
+ */
+export function SegmentField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  wide,
+  choices,
+  onClass,
+  hintFor,
+  toField = (v) => String(v),
+  fromField = (v) => v,
+}: Omit<Props<T>, "required" | "hint"> & {
+  choices: Choice[];
+  onClass?: Record<string, string>;
+  hintFor?: (value: string) => string | undefined;
+  /** Feldwert → Wert des Umschalters (z. B. Boolean → "error"/"no") */
+  toField?: (v: unknown) => string;
+  /** Wert des Umschalters → Feldwert */
+  fromField?: (v: string) => unknown;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <FieldShell label={label} required wide={wide} error={fieldState.error} hint={hintFor?.(toField(field.value))}>
+          <ToggleGroup
+            aria-label={label}
+            spacing={0}
+            variant="outline"
+            value={[toField(field.value)]}
+            onValueChange={(v) => v[0] && field.onChange(fromField(v[0]))}
+            className="w-full"
+          >
+            {choices.map((c) => (
+              <ToggleGroupItem
+                key={c.value}
+                value={c.value}
+                className={cn(
+                  "h-11 flex-1 px-2 text-[13px] text-muted-foreground aria-pressed:font-semibold",
+                  onClass?.[c.value] ?? "aria-pressed:bg-muted aria-pressed:text-foreground",
+                )}
+              >
+                {c.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </FieldShell>
       )}
     />

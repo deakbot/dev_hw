@@ -18,9 +18,14 @@ export interface Option {
 }
 
 const SORT: Record<string, string> = {
+  categories: "sort,name",
   series: "-year,name",
   subseries: "-year,name",
   releases: "-year,name",
+  paint_types: "sort,name",
+  wheel_types: "sort,name",
+  storage_locations: "sort,name",
+  error_types: "sort,name",
 };
 
 /** Alle Einträge einer Collection als Auswahl (gemeinsamer Cache je Collection) */

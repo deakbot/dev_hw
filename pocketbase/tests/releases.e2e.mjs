@@ -107,3 +107,28 @@ test("Exemplar: Fotos hochladen, mit dem Exemplar löschen", async () => {
   assert.equal((await api("GET", `/api/collections/item_photos/records/${photo.id}`)).status, 404);
   assert.equal((await del("releases", rel.id)).status, 204);
 });
+
+test("Exemplar: so wie der Editor speichert (Datum, Preis, leere Auswahlen)", async () => {
+  const rel = await create("releases", { name: "Twin Mill", year: 2025, status: "normal" });
+  const err = await create("error_types", { name: "Räder gemischt" });
+  const item = await create("items", {
+    release: rel.id, packaging: "loose", card_condition: "", car_condition: "good",
+    is_error: true, error_types: [err.id], error_note: "vorne 5SP, hinten 10SP",
+    serial_no: "", purchase_date: "2026-12-15 00:00:00.000Z", price: 1.49, source: "Börse", location: "", note: "",
+  });
+  assert.equal(item.purchase_date.slice(0, 10), "2026-12-15");
+  assert.equal(item.price, 1.49);
+  assert.deepEqual(item.error_types, [err.id]);
+
+  // Error abwählen: Typen und Beschreibung werden geleert, Datum entfernt
+  const off = await api("PATCH", `/api/collections/items/records/${item.id}`, {
+    is_error: false, error_types: [], error_note: "", purchase_date: "", price: 0,
+  });
+  assert.equal(off.status, 200);
+  assert.deepEqual(off.data.error_types, []);
+  assert.equal(off.data.purchase_date, "");
+
+  assert.equal((await del("items", item.id)).status, 204);
+  assert.equal((await del("releases", rel.id)).status, 204);
+  assert.equal((await del("error_types", err.id)).status, 204);
+});
