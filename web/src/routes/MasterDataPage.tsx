@@ -2,8 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
-import { pb } from "@/lib/pb";
-import { AREAS, AREA_BY_SLUG, type Area, type MasterRecord, type Usage } from "@/lib/masterdata";
+import { AREAS, AREA_BY_SLUG, listQuery, usageQuery, type Area, type MasterRecord, type Usage } from "@/lib/masterdata";
 import { PageHeader } from "@/components/PageHeader";
 import { LogoTile } from "@/components/LogoTile";
 import { MasterForm } from "@/components/masterdata/MasterForm";
@@ -18,14 +17,8 @@ export function MasterDataPage() {
   const navigate = useNavigate({ from: "/stammdaten/$area" });
   const area = AREA_BY_SLUG[slug];
 
-  const list = useQuery({
-    queryKey: ["md", area.collection],
-    queryFn: () => pb.collection(area.collection).getFullList<MasterRecord>({ sort: area.sort, expand: area.expand }),
-  });
-  const usage = useQuery({
-    queryKey: ["usage", area.collection],
-    queryFn: () => pb.send<Usage>(`/api/hw/usage/${area.collection}`, {}),
-  });
+  const list = useQuery(listQuery(area));
+  const usage = useQuery(usageQuery(area));
 
   const select = (next?: string) => navigate({ search: { id: next }, replace: !!id && !!next });
   const selected = id && id !== "neu" ? list.data?.find((r) => r.id === id) : undefined;

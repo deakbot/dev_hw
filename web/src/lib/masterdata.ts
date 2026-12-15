@@ -2,7 +2,9 @@
 // Stammdaten-Seite werden daraus erzeugt. Felder laut docs/feldkatalog.md Kap. 2
 // und Schema in pocketbase/pb_migrations/.
 
+import { queryOptions } from "@tanstack/react-query";
 import type { RecordModel } from "pocketbase";
+import { pb } from "@/lib/pb";
 
 export type FieldDef = {
   name: string;
@@ -207,3 +209,19 @@ export function optionLabel(r: Record<string, unknown>): string {
   const name = String(r.name ?? "");
   return r.year ? `${name} · ${r.year}` : name;
 }
+
+/** Liste eines Bereichs (Route-Loader und Seite teilen sich den Cache) */
+export const listQuery = (area: Area) =>
+  queryOptions({
+    queryKey: ["md", area.collection],
+    queryFn: () => pb.collection(area.collection).getFullList<MasterRecord>({ sort: area.sort, expand: area.expand }),
+    staleTime: 30_000,
+  });
+
+/** Nutzung je Datensatz eines Bereichs */
+export const usageQuery = (area: Area) =>
+  queryOptions({
+    queryKey: ["usage", area.collection],
+    queryFn: () => pb.send<Usage>(`/api/hw/usage/${area.collection}`, {}),
+    staleTime: 30_000,
+  });

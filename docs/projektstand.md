@@ -175,6 +175,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Logo: Hochladen, Ersetzen, Entfernen. Die Änderung wird erst mit „Speichern“ übernommen. Anzeige über `components/LogoTile.tsx` mit File-Token (`hooks/useFileToken.ts`, erneuert alle 110 s).
   - Verknüpfungen (Kategorie einer Serie, Serie einer Unterserie, Kartenvorlage) über `components/RelationCombobox.tsx` mit Suche. Serien erscheinen mit Jahr.
   - Löschen: deaktiviert, solange der Eintrag verwendet wird (mit Hinweis, wer ihn verwendet). Sonst Rückfrage. Der Server sperrt zusätzlich.
+  - Wechsel zwischen Bereichen ohne Flackern: Der Route-Loader lädt Liste und Nutzung vorab (beim Überfahren des Menüpunkts), die Einblende-Animation der Shell gilt nur für Hauptbereiche (erstes Pfadsegment). Abfragen: `listQuery`/`usageQuery` in `lib/masterdata.ts`.
   - Kartenvorlagen fehlen bewusst in den Stammdaten. Sie werden im Card Designer gepflegt (Schritt 5).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 

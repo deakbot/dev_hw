@@ -12,7 +12,7 @@ import { LoginPage } from "@/routes/LoginPage";
 import { CollectionPage } from "@/routes/CollectionPage";
 import { PlaceholderPage } from "@/routes/PlaceholderPage";
 import { MasterDataPage } from "@/routes/MasterDataPage";
-import { AREAS, AREA_BY_SLUG } from "@/lib/masterdata";
+import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -93,6 +93,17 @@ const masterDataRoute = createRoute({
     if (!AREA_BY_SLUG[params.area]) {
       throw redirect({ to: "/stammdaten/$area", params: { area: AREAS[0].slug }, search: { id: undefined } });
     }
+  },
+  // Liste und Nutzung vor dem Wechsel laden. Mit defaultPreload "intent"
+  // beginnt das schon beim Überfahren des Menüpunkts. Der alte Inhalt bleibt
+  // stehen, bis die Daten da sind, statt kurz leer zu sein.
+  loaderDeps: () => ({}),
+  loader: ({ context, params }) => {
+    const area = AREA_BY_SLUG[params.area];
+    return Promise.all([
+      context.queryClient.ensureQueryData(listQuery(area)),
+      context.queryClient.ensureQueryData(usageQuery(area)),
+    ]);
   },
   component: MasterDataPage,
 });

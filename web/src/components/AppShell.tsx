@@ -14,7 +14,9 @@ const NAV = [
 export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Hauptbereich = erstes Pfadsegment. Nur ein Wechsel dorthin wird animiert,
+  // nicht Unterseiten wie /stammdaten/kategorien → /stammdaten/serien.
+  const section = useRouterState({ select: (s) => s.location.pathname.split("/")[1] ?? "" });
 
   async function onLogout() {
     await logout();
@@ -56,7 +58,7 @@ export function AppShell() {
 
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8">
         <motion.div
-          key={pathname}
+          key={section}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15 }}
