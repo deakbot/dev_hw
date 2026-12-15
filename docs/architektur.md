@@ -18,10 +18,16 @@ Stand: 15.12.2026. Ersetzt das frühere React/Vite-Gerüst (VPS, Traefik, hw.dea
 | Card Designer | Konva / react-konva, Vorlagen als JSON in PocketBase |
 | Export | PNG mit 300 dpi und PDF in exakter Originalgröße (mm) |
 
-## Design (grobe Richtung, Details folgen separat)
-- Nur Dark Mode, kein Light Mode
-- Keine Rundungen (Radius 0 überall)
-- Modern und dunkel, Akzentfarbe vorläufig Orange
+## Design: Variante B „Datenblatt“ (gewählt am 15.12.2026)
+Entwürfe: https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31
+- Nur Dark Mode, keine Rundungen
+- Navigation oben. Akzent Elektroblau `#3D9BFF` (über Tweaks noch änderbar)
+- Farben: Grund `#07090C`, Flächen `#0D1117` / `#131A23`, Linien `#1F2833`, Text `#E6EDF5`, gedämpft `#8A97A8`. STH Gold `#E8B931`, TH Silber `#C9CED6`, Error `#F87171`
+- Schrift: IBM Plex Sans, Beschriftungen in IBM Plex Mono (Großbuchstaben, gesperrt)
+- Abschnitte nummeriert („01 Identifikation“)
+- **Galerie zeigt die Karten aus dem Card Designer** (Hochformat, Vorlage je Serie), darunter Toy-Nr., Jahr und Markierungen (Chase, Error, Anzahl Exemplare). TH/STH erkennt man an der Flamme auf der Karte.
+- Tabelle als zweite Ansicht, umschaltbar
+- Einordnung im Release-Editor mit Logos je Kategorie, Serie, Unterserie und Händler. Gepflegt werden die Logos zentral in den Stammdaten.
 
 ## Login: nur TOTP
 - Kein Passwort. Der Code kommt aus dem integrierten Authenticator von Bitwarden (SHA-1, 30 s, 8 Stellen, bei Bedarf 6).

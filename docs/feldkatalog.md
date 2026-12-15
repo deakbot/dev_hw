@@ -23,10 +23,12 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 
 | Ebene | Felder | Beispiele zur Orientierung |
 |---|---|---|
-| **Kategorie / Linie** | Name, Farbe/Icon, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
-| **Serie** | Name, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, Bild, Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
-| **Unterserie** | Name, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
-| **Händler (Exclusive)** | Name, Edition-Bezeichnung | Walmart (ZAMAC), Target (Red Edition), Kroger, Kmart (Collector Day), Walgreens, Dollar Tree / Family Dollar |
+| **Kategorie / Linie** | Name, **Logo**, Farbe, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
+| **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
+| **Unterserie** | Name, **Logo**, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
+| **Händler (Exclusive)** | Name, **Logo**, Edition-Bezeichnung | Walmart (ZAMAC), Target (Red Edition), Kroger, Kmart (Collector Day), Walgreens, Dollar Tree / Family Dollar |
+
+Logos (PNG, SVG, WebP, JPEG, max. 5 MB) gehören zum Stammdaten-Eintrag. Sie werden einmal gepflegt und erscheinen überall, wo der Eintrag verwendet wird: in der Einordnung des Release-Editors, in den Stammdaten-Listen und als Platzhalter auf den Karten im Card Designer.
 
 Wichtig: „Exclusive“ ist **keine** Ebene der Hierarchie, sondern ein eigenes Merkmal. Ein Walmart-ZAMAC ist z. B. gleichzeitig Mainline, Teil einer Mini-Collection und Händler-Exclusive.
 
@@ -139,7 +141,11 @@ Notizen, Tags.
 - TH-Flamme automatisch je Status (silber bei TH, gold bei STH)
 - Fotobereich (Blister), in dem das Autofoto sitzt
 
+- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_haendler}`
+
 **Pro Release:** Vorlage übernehmen und einzelne Elemente verschieben, ein- oder ausblenden (gespeichert als Anpassungen).
+
+**Kartenvorschau:** Beim Speichern rendert der Card Designer die Karte als Bild (`releases.card_preview`). Die Galerie zeigt diese Karten. Ein Release ohne Vorschau wird mit seiner Standard-Vorlage gerendert.
 
 ---
 
