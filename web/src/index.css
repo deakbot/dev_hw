@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/*
+  Grundrichtung (Details folgen in der Design-Runde):
+  - nur dunkel, kein Light Mode
+  - keine Rundungen
+*/
+
+@theme {
+  /* Keine Rundungen: alle Radius-Stufen auf 0 */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+
+  --color-bg: #0a0a0b;
+  --color-surface: #131316;
+  --color-surface-2: #1b1b20;
+  --color-line: #2a2a31;
+  --color-fg: #ececef;
+  --color-muted: #8b8b96;
+  --color-accent: #ff5a1f;
+  --color-danger: #ef4444;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+}
+
+/* Sicherheitsnetz, falls eine Bibliothek eigene Rundungen mitbringt */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}

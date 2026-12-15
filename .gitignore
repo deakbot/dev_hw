@@ -1,0 +1,17 @@
+# Daten und Geheimnisse
+.env
+data/
+ssh-config/
+
+# Web
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# Dev-Container-Reste
+.claude-home/
+.npm/
+.vscode-server/
+
+# macOS
+.DS_Store

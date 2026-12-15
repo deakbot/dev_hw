@@ -1,0 +1,48 @@
+# Hot-Wheels-Verwaltung auf Unraid
+#   Code:       /mnt/disk4/Websites/dev_hw   (dieses Repo)
+#   Prod-Daten: /mnt/disk4/Websites/prod_hw  (außerhalb des Repos und des Dev-Containers)
+#
+#   Dev:   docker compose up -d --build hw-dev   → SSH 2233, Vite 8108 (nur LAN/NetBird)
+#   Prod:  ./deploy.sh                           → 8106 → NPM hw.deak.it → Cloudflare Tunnel
+
+name: hw
+
+services:
+  hw-dev:
+    build:
+      context: /mnt/disk4/Websites/dev_hw
+      dockerfile: Dockerfile.unraid
+    container_name: hw-dev
+    restart: unless-stopped
+    ports:
+      - "8108:5173"
+      - "2233:22"
+    volumes:
+      - /mnt/disk4/Websites/dev_hw:/docker/hw
+      - /docker/hw/web/node_modules
+      - /mnt/user/appdata/devhome-boti:/root
+      - /mnt/disk4/Websites/dev_hw/ssh-config/authorized_keys:/root/.ssh/authorized_keys:ro
+    environment:
+      TZ: Europe/Berlin
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  hw-prod:
+    build:
+      context: /mnt/disk4/Websites/dev_hw
+      dockerfile: Dockerfile
+    image: hw-prod:latest
+    container_name: hw-prod
+    restart: unless-stopped
+    ports:
+      - "8106:8090"
+    volumes:
+      - /mnt/disk4/Websites/prod_hw/pb_data:/pb/pb_data
+    environment:
+      TZ: Europe/Berlin
+      HW_COOKIE_SECURE: "1"
+      HW_ADMIN_LAN_ONLY: "1"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

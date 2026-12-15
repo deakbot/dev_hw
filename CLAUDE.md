@@ -1,0 +1,31 @@
+# CLAUDE.md – HW (Hot-Wheels-Sammlung)
+
+Private Sammlungsverwaltung für einen einzigen Benutzer. Oberfläche und Texte auf Deutsch.
+
+## Stack
+- `web/`: React 19, TypeScript, Vite 8, Tailwind CSS v4 (Theme in `src/index.css`), TanStack Router (Code-basiert, `src/router.tsx`), TanStack Query, Motion (`motion/react`), PocketBase-JS-SDK
+- `pocketbase/`: PocketBase 0.40.6, offizielles Binary. Eigene Logik nur in JS-Hooks (`pb_hooks/*.pb.js`), Schema nur über Migrationen (`pb_migrations/`)
+- shadcn/ui ist geplant, kommt mit der Design-Runde (`npx shadcn@latest init` in `web/`)
+
+## Regeln
+- **Design:** nur Dark Mode, keine Rundungen (Radius überall 0). Kein Light Mode, kein Theme-Toggle.
+- **Kein Benutzersystem.** Es gibt genau einen Datensatz in `owner`. Alle Collections haben die Regel `@request.auth.collectionName = "owner"`. Neue Collections bekommen dieselbe Regel.
+- **Login:** nur TOTP über `/api/hw/login`. Die Session ist das httpOnly-Cookie `hw_auth`. Der authStore des SDK bleibt leer. Nicht auf `pb.authStore` setzen.
+- **Dateien** sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
+- **Auswahllisten** (Kategorien, Serien, Händler, Lackarten …) sind Stammdaten-Collections, keine fest codierten Listen. Feste Werte nur bei Status (normal/th/sth/chase/limited), Packungstyp, Kartentyp, Zustand.
+- **JS-Hooks:** Jeder Handler läuft isoliert. Module innerhalb des Handlers laden: `require(\`${__hooks}/lib/…\`)`. Typen stehen in `data/dev/pb_data/types.d.ts`.
+- `pocketbase/pb_hooks/lib/totp.js` ist gegen RFC-Testvektoren getestet. Nach jeder Änderung `npm test` und `npm run test:e2e` ausführen.
+- Keine Secrets ins Repo. `data/` und `ssh-config/` sind ignoriert.
+
+## Befehle (im Dev-Container, `/docker/hw`)
+- `hw <befehl>` = pocketbase mit Dev-Pfaden, z. B. `hw totp status`, `hw migrate create name`
+- `cd web && npm run typecheck`
+- `npm test` · `npm run test:e2e`
+- App: http://192.168.10.50:8108 · Admin: http://192.168.10.50:8108/_/
+
+## Deploy
+Auf dem Unraid-Host (nicht im Dev-Container): `cd /mnt/disk4/Websites/dev_hw && ./deploy.sh`. Das Skript braucht einen sauberen Stand auf `main`.
+
+## Fachliche Grundlage
+- `docs/feldkatalog.md`: alle Felder der Eingabemasken, drei Ebenen (Stammdaten → Release → Exemplar)
+- `docs/architektur.md`: Entscheidungen zu Stack, Login und Betrieb

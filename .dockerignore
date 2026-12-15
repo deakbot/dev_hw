@@ -1,0 +1,7 @@
+.git
+data
+ssh-config
+web/node_modules
+web/dist
+*.tsbuildinfo
+**/.DS_Store
