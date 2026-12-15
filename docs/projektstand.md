@@ -111,6 +111,7 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `releases` | A Identifikation · B Einordnung (+ `licensor`, `brand`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
 | `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle, Lagerort |
 | `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
+| `release_stats` | **View**, eine Zeile je Release (gleiche ID): `items`, `errors`, `packed`, `loose`, `photos`, Titelfoto (`cover`, `cover_file`, Vorderseite bevorzugt), `locations`. Spalte `release` ist eine Relation auf `releases` → Rückverknüpfung `release_stats_via_release` für Filter und `expand`. Nur lesbar |
 
 Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
 
@@ -118,7 +119,8 @@ Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToke
 - `GET /api/hw/usage/{collection}` zählt je Datensatz, wer darauf verweist: `{ "<id>": { total, by: { releases: n, series: m } } }`. Die Verweise werden aus dem Schema ermittelt (alle Relationsfelder auf die Collection, auch Mehrfachrelationen wie `items.error_types`).
 - Löschen eines Stammdatensatzes mit Verweisen liefert 400 „Wird noch verwendet: …“. Ohne die Sperre würde PocketBase optionale Verweise still leeren.
 - Dieselbe Sperre gilt für **Releases**: Löschen erst, wenn keine Exemplare (`items.release`) und kein anderes Release über „Teil von“ (`releases.parent`) mehr darauf zeigen.
-- Tests: `pocketbase/tests/masterdata.e2e.mjs`, `pocketbase/tests/releases.e2e.mjs` (Pflichtfelder, leere Zahlen, Löschsperre, Fotos werden mit dem Exemplar gelöscht). Gemeinsamer Aufbau aller E2E-Tests (PocketBase starten, TOTP, Login): `pocketbase/tests/helpers.mjs`. `npm run test:e2e` führt alle `*.e2e.mjs` aus.
+- Views zählen nicht als Verweis (`lib/refs.js` überspringt `type = "view"`), sonst wäre jedes Release über `release_stats.release` gesperrt.
+- Tests: `pocketbase/tests/masterdata.e2e.mjs`, `pocketbase/tests/releases.e2e.mjs` (Pflichtfelder, leere Zahlen, Löschsperre, Fotos werden mit dem Exemplar gelöscht), `pocketbase/tests/collection.e2e.mjs` (Kennzahlen der View, Filter darüber, Löschbarkeit). Gemeinsamer Aufbau aller E2E-Tests (PocketBase starten, TOTP, Login): `pocketbase/tests/helpers.mjs`. `npm run test:e2e` führt alle `*.e2e.mjs` aus.
 Details zu jedem Feld: `docs/feldkatalog.md`.
 
 ---
@@ -199,6 +201,15 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Speichern: Error aus → Typen und Beschreibung leer, „lose“ → Zustand Karte leer. Datum als `YYYY-MM-DD 00:00:00.000Z`, damit es beim Zurücklesen gleich bleibt.
   - Löschen mit Rückfrage, die Fotos löscht PocketBase mit (`cascadeDelete`).
   - Abfragen unter `["items", releaseId, …]` (Liste, Fotos, Anzahl), ein `invalidate` trifft alle.
+- **Sammlung** (`/`, Datei `routes/CollectionPage.tsx`, Logik in `lib/collection.ts`, Bausteine in `components/collection/`):
+  - Kopf: „N Releases · M Exemplare“ (für die gefilterte Menge), Live-Suche (300 ms), Umschalter Galerie/Tabelle, Sortierung (Jahr ↓/↑, Modell, Kollektionsnr., zuletzt angelegt), „Release anlegen“.
+  - **Galerie:** Karten im Hochformat 2:3. Mit `card_preview` wird die Vorschau gezeigt, sonst eine Platzhalter-Karte (`ReleaseCard.tsx`): Kategoriefarbe als Grund (Schrift hell/dunkel nach Luminanz), Kategorie-Logo, Kollektionsnr., Serienband mit Nr. in Serie (Chase ohne Nr. als 0/Gesamt), Blister mit Titelfoto, TH/STH-Flamme, Modellname. Darunter Toy-Nr. · Jahr und Chase/Limitiert, Error, ×Anzahl, „0 Ex.“.
+  - **Tabelle:** Foto, Modell, Serie (+ Unterserie, Nr.), Kollektionsnr., Jahr, Toy-Nr., Status + Error, Anzahl, Lagerorte. Zeile öffnet den Editor.
+  - **Filter-Chips** (`FilterBar.tsx`): Kategorie, Serie, Jahr, Status (mehrfach), Lizenzgeber, Exemplare (keine/eins/Duplikate), Error, Lagerort; unter „Weitere Filter“: Unterserie, Marke, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackung, Error-Typ, Foto, Kaufdatum, Preis. Aktive Chips mit Entfernen-Knopf, „Zurücksetzen“ für alle. Serie wählt die Kategorie mit, Unterserie Serie und Kategorie, Marke den Lizenzgeber; ein anderer Elternfilter leert unpassende Kinder.
+  - **Alles in der URL** (Lesezeichen): `q`, `ansicht=tabelle`, `sort`, `kat`, `serie`, `userie`, `lizenz`, `marke`, `packung`, `karte`, `lack`, `rad`, `von`/`bis` (Jahr), `status=th,sth`, `rr`, `land`, `exemplare`, `verpackung`, `error`, `errortyp`, `foto`, `ort`, `kauf_von`/`kauf_bis`, `preis_von`/`preis_bis`. `parseCollectionSearch` verwirft Ungültiges. Die Suche ersetzt den Verlaufseintrag, Filter legen einen an (Zurück nimmt den Filter zurück).
+  - **Filter-Semantik:** Release-Felder direkt. Exemplar-Bedingungen (Verpackung, Error ja, Error-Typ, Lagerort, Kaufdatum, Preis) über `items_via_release`; alle treffen **dasselbe Exemplar** („lose + Error“ = ein loses Error-Exemplar). Zählungen (Exemplare, Error nein, Foto) über `release_stats_via_release`. Die Exemplar-Zahl im Kopf nutzt denselben Filter mit Präfix `release.` auf `items`.
+  - Seitenweise 60 Releases, die nächste Seite lädt beim Scrollen (oder per Knopf). Abfragen unter `["releases", …]`, Änderungen im Editor und an Exemplaren invalidieren sie.
+  - Der Editor merkt sich die letzte Sammlungsansicht (`lastCollectionSearch`): „Sammlung“, „Schließen“ und Löschen führen dorthin zurück, mit Filtern.
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -214,7 +225,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
-- [x] Datenmodell (3 Migrationen, hoch und runter getestet)
+- [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). **Im Browser noch nicht bestätigt**
+- [x] Datenmodell (4 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
@@ -230,10 +242,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
 3. ~~**Release-Editor**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“)
-4. **Sammlung**
-   - Galerie (Karten) und Tabelle
-   - Alle Filter aus Feldkatalog Kap. 7 im URL-State
-   - Duplikate und „mit/ohne Foto“ über eine View-Collection oder Hooks
+4. ~~**Sammlung**~~ (umgesetzt, siehe Kap. 6 „Sammlung“; Bestätigung im Browser steht aus)
 5. **Card Designer**
    - Konva, Vorlagen in mm
    - Platzhalter für Felder und Logos, TH/STH-Flamme
@@ -266,6 +275,9 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **Weiße Seite nach `npm install`:** Vite liefert dann für neue Pakete 504 „Outdated Optimize Dep“. `optimizeDeps.entries` in `vite.config.ts` beugt vor. Tritt es trotzdem auf: `rm -rf web/node_modules/.vite && touch web/vite.config.ts` (Vite startet intern neu), danach die Seite neu laden.
 - **Root-`package.json`** darf kein `"type": "module"` bekommen, sonst lässt sich `lib/totp.js` (CommonJS) in den Tests nicht mehr laden.
 - **shadcn-Farben:** `accent` ist die Hover-Fläche, die Akzentfarbe ist `primary`. `shadcn add` ohne `--overwrite`, sonst gehen die Anpassungen an Design B verloren (Kap. 6).
+- **`@collection.…` in Filtern** ist in PocketBase 0.40 nur für Superuser erlaubt (403). Für Kennzahlen deshalb eine View mit Relationsspalte und die Rückverknüpfung `<view>_via_<feld>` nutzen.
+- **Mehrere `?`-Bedingungen auf derselben Rückverknüpfung** (`items_via_release.x ?= … && items_via_release.y ?= …`) beziehen sich auf denselben Datensatz.
+- **View-Collections mit Relationsspalte** würden als Verweis zählen. `lib/refs.js` überspringt Views; neue Views mit Relationen sind damit kein Problem.
 - **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
 
 ---

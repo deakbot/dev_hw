@@ -26,6 +26,7 @@ import {
 import { useOptions } from "@/components/RelationCombobox";
 import { ItemsPanel } from "@/components/release/ItemsPanel";
 import { useFileToken } from "@/hooks/useFileToken";
+import { lastCollectionSearch } from "@/lib/collection";
 import {
   CheckField,
   ChoiceField,
@@ -67,7 +68,7 @@ export function ReleaseEditorPage() {
     return (
       <div className="flex flex-col items-start gap-4 border border-dashed p-8 text-sm text-muted-foreground">
         {notFound ? "Release nicht gefunden." : "Laden fehlgeschlagen."}
-        <Link to="/" search={{ q: undefined }} className={buttonVariants({ variant: "outline" })}>
+        <Link to="/" search={lastCollectionSearch()} className={buttonVariants({ variant: "outline" })}>
           Zur Sammlung
         </Link>
       </div>
@@ -233,7 +234,7 @@ function ReleaseForm({
       queryClient.removeQueries({ queryKey: ["release", record!.id] });
       afterChange();
       toast.success("Release gelöscht.");
-      navigate({ to: "/", search: { q: undefined } });
+      navigate({ to: "/", search: lastCollectionSearch() });
     },
     // Die Sperre im Server nennt den Grund (Exemplare, „Teil von“)
     onError: (err) => toast.error(err instanceof Error ? err.message : "Löschen fehlgeschlagen."),
@@ -248,7 +249,7 @@ function ReleaseForm({
         <div className="flex min-w-0 flex-col gap-2">
           <Link
             to="/"
-            search={{ q: undefined }}
+            search={lastCollectionSearch()}
             className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden />
@@ -291,7 +292,7 @@ function ReleaseForm({
               </Link>
             </>
           )}
-          <Link to="/" search={{ q: undefined }} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link to="/" search={lastCollectionSearch()} className={buttonVariants({ variant: "outline", size: "lg" })}>
             {dirty ? "Abbrechen" : "Schließen"}
           </Link>
           <Button type="submit" form="release-form" size="lg" className="font-semibold" disabled={save.isPending}>

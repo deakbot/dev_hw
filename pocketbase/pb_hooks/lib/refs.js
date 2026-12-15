@@ -40,7 +40,8 @@ function referencingFields(app, collectionId) {
   var all = app.findAllCollections();
   for (var i = 0; i < all.length; i++) {
     var c = all[i];
-    if (c.system) continue;
+    // Views (z. B. release_stats) sind berechnet und keine echten Verweise
+    if (c.system || c.type === "view") continue;
     var fields = c.fields;
     for (var j = 0; j < fields.length; j++) {
       var f = fields[j];

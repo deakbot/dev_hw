@@ -15,6 +15,7 @@ import { MasterDataPage } from "@/routes/MasterDataPage";
 import { ReleaseEditorPage, type ReleaseSearch } from "@/routes/ReleaseEditorPage";
 import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
 import { itemCountQuery, releaseQuery } from "@/lib/releases";
+import { parseCollectionSearch } from "@/lib/collection";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -52,16 +53,12 @@ const appRoute = createRoute({
   component: AppShell,
 });
 
-export interface CollectionSearch {
-  q?: string;
-}
-
+// Sammlung: Suche, Ansicht, Sortierung und alle Filter stehen in der URL
+// (lib/collection.ts), damit sich Ansichten als Lesezeichen speichern lassen.
 const collectionRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
-  validateSearch: (s: Record<string, unknown>): CollectionSearch => ({
-    q: typeof s.q === "string" && s.q ? s.q : undefined,
-  }),
+  validateSearch: parseCollectionSearch,
   component: CollectionPage,
 });
 

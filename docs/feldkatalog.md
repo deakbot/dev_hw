@@ -157,6 +157,8 @@ Notizen, Tags.
 - **Live-Suche** (Debounce ca. 300 ms) über Modellname, Toy-Nr., Serie, Kategorie, Farbe, Deko, Notizen
 - **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Lizenzgeber, Marke, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Lagerort, Kaufdatum/Preis (Bereich)
 - Filter im URL halten, damit Ansichten als Lesezeichen gespeichert werden können
+- Exemplar-Filter beziehen sich auf **ein** Exemplar: „lose“ + „Error“ findet Releases mit einem losen Error-Exemplar, nicht eines losen und eines anderen mit Error. Preis- und Datumsfilter übergehen Exemplare ohne Angabe
+- Umsetzung: `web/src/lib/collection.ts`, Kennzahlen je Release in der View `release_stats`
 
 ---
 
