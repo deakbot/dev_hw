@@ -213,7 +213,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
 - [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests; Editor und Exemplare im Browser noch zu bestätigen)
-- [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test)
+- [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
 - [x] Datenmodell (3 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
