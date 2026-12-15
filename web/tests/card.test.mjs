@@ -1,0 +1,138 @@
+// Card Designer: reine Logik ohne Browser (Node lädt die .ts-Dateien direkt).
+//   npm test (im Repo-Wurzelordner)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { inflateSync } from "node:zlib";
+import {
+  applyOverrides,
+  diffOverrides,
+  newElement,
+  parseDefinition,
+  parseOverrides,
+  resolveText,
+  sampleData,
+  starterDefinition,
+  usedAssets,
+} from "../src/lib/card/model.ts";
+import { crc32, withDpi } from "../src/lib/card/png.ts";
+
+test("Platzhalter: bekannte ersetzen, unbekannte stehen lassen", () => {
+  const fields = { modellname: "Twin Mill", nr_in_serie: "5/10", serie: "" };
+  assert.equal(resolveText("{modellname} · {nr_in_serie}", fields), "Twin Mill · 5/10");
+  assert.equal(resolveText("{serie}|{gibtsnicht}", fields), "|{gibtsnicht}");
+  assert.equal(resolveText("{jahr}", sampleData().fields), "2026");
+});
+
+test("Definition einlesen: Standardwerte, kaputte Einträge, doppelte IDs", () => {
+  const def = parseDefinition({
+    background: { color: "#123456", fit: "quatsch" },
+    elements: [
+      { type: "text", id: "a", text: "{modellname}", fontSize: "groß", align: "mittig" },
+      { type: "text", id: "a" },
+      { type: "unbekannt", id: "x" },
+      null,
+      { type: "logo", id: "l", source: "händler" },
+    ],
+  });
+  assert.equal(def.background.color, "#123456");
+  assert.equal(def.background.fit, "cover");
+  assert.equal(def.elements.length, 3);
+  const [t, t2, logo] = def.elements;
+  assert.equal(t.text, "{modellname}");
+  assert.equal(t.fontSize, 14, "ungültige Zahl → Standard");
+  assert.equal(t.align, "left");
+  assert.equal(t.visible, true);
+  assert.notEqual(t2.id, "a", "doppelte ID wird ersetzt");
+  assert.equal(logo.source, "category");
+  assert.deepEqual(parseDefinition(null).elements, []);
+});
+
+test("Startvorlage ist vollständig und übersteht das Einlesen unverändert", () => {
+  const def = starterDefinition(108, 165);
+  assert.ok(def.elements.some((e) => e.type === "photo"));
+  assert.ok(def.elements.some((e) => e.type === "flame"));
+  assert.deepEqual(parseDefinition(JSON.parse(JSON.stringify(def))), def);
+});
+
+test("Anpassungen: nur Abweichungen speichern und wieder anwenden", () => {
+  const tpl = parseDefinition({
+    elements: [
+      newElement("text", { id: "name", text: "{modellname}", x: 5, y: 150 }),
+      newElement("flame", { id: "flame", x: 80, y: 50 }),
+      newElement("rect", { id: "band", y: 30 }),
+    ],
+  });
+  const edited = structuredClone(tpl);
+  edited.elements[0].y = 148.5;
+  edited.elements[0].text = "Twin Mill III";
+  edited.elements[1].visible = false;
+  edited.elements[2].fill = "#FF0000"; // keine Anpassung je Release, wird nicht übernommen
+
+  const ov = diffOverrides(tpl, edited);
+  assert.deepEqual(ov, { name: { y: 148.5, text: "Twin Mill III" }, flame: { visible: false } });
+
+  const applied = applyOverrides(tpl, ov);
+  assert.equal(applied.elements[0].y, 148.5);
+  assert.equal(applied.elements[0].text, "Twin Mill III");
+  assert.equal(applied.elements[1].visible, false);
+  assert.equal(applied.elements[2].fill, tpl.elements[2].fill);
+  assert.deepEqual(diffOverrides(tpl, tpl), {});
+  // Anpassung für ein Element, das es in der Vorlage nicht mehr gibt, schadet nicht
+  assert.equal(applyOverrides(tpl, { weg: { x: 1 } }).elements.length, 3);
+});
+
+test("Anpassungen einlesen: Unbekanntes und falsche Typen verwerfen", () => {
+  assert.deepEqual(
+    parseOverrides({ a: { x: 3, fill: "#000", visible: "ja" }, b: { visible: false, text: 5 }, c: "x", d: {} }),
+    { a: { x: 3 }, b: { visible: false } },
+  );
+  assert.deepEqual(parseOverrides(null), {});
+  assert.deepEqual(parseOverrides([1, 2]), {});
+});
+
+test("Verwendete Bilder", () => {
+  const def = parseDefinition({
+    background: { image: "bg_1.png" },
+    elements: [{ type: "image", asset: "flamme_2.svg" }, { type: "image", asset: "" }, { type: "logo" }],
+  });
+  assert.deepEqual([...usedAssets(def)].sort(), ["bg_1.png", "flamme_2.svg"]);
+});
+
+// 1×1-PNG, wie ein Browser sie erzeugt (ohne pHYs)
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+function chunks(buf) {
+  const out = [];
+  for (let at = 8; at < buf.length; ) {
+    const len = buf.readUInt32BE(at);
+    const type = buf.toString("latin1", at + 4, at + 8);
+    out.push({ type, data: buf.subarray(at + 8, at + 8 + len), crc: buf.readUInt32BE(at + 8 + len), raw: buf.subarray(at + 4, at + 8 + len) });
+    at += 12 + len;
+  }
+  return out;
+}
+
+test("CRC-32 nach PNG-Norm", () => {
+  assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+});
+
+test("PNG mit 300 dpi: pHYs hinter IHDR, gültige Prüfsumme, Bild unverändert", () => {
+  const out = Buffer.from(withDpi(new Uint8Array(PNG), 300));
+  const list = chunks(out);
+  assert.deepEqual(list.map((c) => c.type), ["IHDR", "pHYs", "IDAT", "IEND"]);
+  const phys = list[1];
+  assert.equal(phys.data.readUInt32BE(0), 11811); // 300 dpi = 11811 Pixel je Meter
+  assert.equal(phys.data.readUInt32BE(4), 11811);
+  assert.equal(phys.data[8], 1);
+  for (const c of list) assert.equal(c.crc, crc32(c.raw), `CRC ${c.type}`);
+  assert.deepEqual(inflateSync(list[2].data), inflateSync(chunks(PNG)[1].data));
+
+  // Erneut anwenden ersetzt den Chunk statt einen zweiten anzuhängen
+  const again = chunks(Buffer.from(withDpi(new Uint8Array(out), 72)));
+  assert.equal(again.filter((c) => c.type === "pHYs").length, 1);
+  assert.equal(again[1].data.readUInt32BE(0), 2835);
+  assert.throws(() => withDpi(new Uint8Array([1, 2, 3]), 300));
+});

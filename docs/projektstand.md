@@ -70,7 +70,7 @@ Der Schlüssel muss in `dev_hw/ssh-config/authorized_keys` stehen. Die Datei wur
 | Backend | PocketBase **0.40.6**, offizielles Binary, SHA-256 im Dockerfile gepinnt. Eigene Logik in JS-Hooks, Schema als JS-Migrationen |
 | Laufzeit | Node 24 im Dev-Container, Alpine im Prod-Image |
 | Formulare | React Hook Form + Zod 4, Meldungen mit sonner (fest dunkel) |
-| Geplant | Konva/react-konva für den Card Designer |
+| Card Designer | Konva 10 (imperativ, ohne react-konva), pdf-lib für PDF, Barlow Condensed als Kartenschrift. Alles per Lazy Load nur unter `/karten` |
 
 Warum JS-Hooks statt einer Go-Erweiterung: Sie laufen mit dem offiziellen Binary, brauchen keinen Compile-Schritt und laden im Dev-Container bei Änderungen sofort neu. Die TOTP-Prüfung (HMAC-SHA-1) ist selbst implementiert und gegen die RFC-Testvektoren getestet, weil die JSVM kein SHA-1 bietet.
 
@@ -107,7 +107,7 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `licensors` | Lizenzgeber: Name, **logo**, Sortierung, Notiz |
 | `brands` | Marke: Name, **logo**, Lizenzgeber (Pflicht), Notiz. Name eindeutig je Lizenzgeber |
 | `paint_types`, `wheel_types`, `storage_locations`, `error_types` | Auswahllisten (Name, Sortierung) |
-| `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau |
+| `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau, **`assets`** (Bilder der Vorlage, Migration 5) |
 | `releases` | A Identifikation · B Einordnung (+ `licensor`, `brand`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
 | `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle, Lagerort |
 | `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
@@ -210,6 +210,16 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - **Filter-Semantik:** Release-Felder direkt. Exemplar-Bedingungen (Verpackung, Error ja, Error-Typ, Lagerort, Kaufdatum, Preis) über `items_via_release`; alle treffen **dasselbe Exemplar** („lose + Error“ = ein loses Error-Exemplar). Zählungen (Exemplare, Error nein, Foto) über `release_stats_via_release`. Die Exemplar-Zahl im Kopf nutzt denselben Filter mit Präfix `release.` auf `items`.
   - Seitenweise 60 Releases, die nächste Seite lädt beim Scrollen (oder per Knopf). Abfragen unter `["releases", …]`, Änderungen im Editor und an Exemplaren invalidieren sie.
   - Der Editor merkt sich die letzte Sammlungsansicht (`lastCollectionSearch`): „Sammlung“, „Schließen“ und Löschen führen dorthin zurück, mit Filtern.
+- **Card Designer** (`/karten`, `/karten/<id>`), Dateien `routes/CardTemplatesPage.tsx`, `routes/CardTemplateEditorPage.tsx`, `components/card/`, Logik in `lib/card/`:
+  - **Modell** (`lib/card/model.ts`, ohne Abhängigkeiten): Definition = Hintergrund (Farbe, Bild) + Elemente (Text, Bild, Logo, Fotobereich, TH-Flamme, Rechteck, Ellipse). Lage und Größe in mm, Schrift in pt, Drehung um die linke obere Ecke. Reihenfolge der Liste = Zeichenreihenfolge. `parseDefinition` füllt fehlende Werte auf und verwirft Unbekanntes.
+  - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{marke}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber, Marke). Flamme nur bei TH (silber) und STH (gold).
+  - **Anpassungen je Release** (`card_overrides`): nur Abweichungen je Element-ID (`x`, `y`, `width`, `height`, `rotation`, `visible`, `text`), `diffOverrides`/`applyOverrides`. Duplizierte Vorlagen behalten die Element-IDs, damit Anpassungen beim Vorlagenwechsel passen.
+  - **Renderer** (`lib/card/render.ts`): baut die Karte imperativ als Konva-Gruppe in mm. Derselbe Code für Editor, Vorschau und Export. Bilder werden vorab geladen (Cache ohne File-Token im Schlüssel), Schriften über `document.fonts.load`.
+  - **Editor:** links Ebenen (Sichtbarkeit, Sperre, Reihenfolge, Duplizieren, Löschen), Mitte Zeichenfläche (Ziehen mit Fangen an Rand und Mitte, Griffe für Größe und Drehung, Zoom), rechts Eigenschaften bzw. Vorlage und Hintergrund. Beispiel: Musterwerte mit Status-Umschalter oder ein echtes Release. Rückgängig/Wiederholen (`hooks/useHistory.ts`), Tastatur: Pfeile 0,5 mm (Umschalt 5 mm), Entf, Strg+D, Strg+Z. Rückfrage bei ungespeicherten Änderungen.
+  - Neue Vorlage startet mit dem Aufbau einer Mainline-Karte (`starterDefinition`). Maße je Kartentyp sind Richtwerte (`CARD_SIZES`). **Duplizieren** kopiert Definition und Bilder (für den nächsten Jahrgang).
+  - Bilder der Vorlage werden sofort hochgeladen (`assets+`), beim Speichern fliegen ungenutzte raus (`assets-`). Speichern erzeugt die Vorschau der Vorlage (WebP, 4 px/mm).
+  - **Export** (`lib/card/export.ts`): PNG mit 300 dpi samt pHYs-Chunk (`lib/card/png.ts`), PDF mit pdf-lib, Seite exakt in mm, Karte als 300-dpi-Bild.
+  - Tests: `web/tests/card.test.mjs` (8 Unit-Tests: Platzhalter, Einlesen, Anpassungen, pHYs/CRC, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (3 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -230,6 +240,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
+- [ ] Card Designer, Teil 1: Vorlagen-Editor mit Export (gebaut, Unit- und E2E-Tests grün, **noch nicht im Browser bestätigt**)
+- [ ] Card Designer, Teil 2: Karte je Release, `card_preview` automatisch
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -244,11 +256,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 3. ~~**Release-Editor**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“)
 4. ~~**Sammlung**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Sammlung“)
 5. **Card Designer**
-   - Konva, Vorlagen in mm
-   - Platzhalter für Felder und Logos, TH/STH-Flamme
-   - Anpassungen je Release
-   - Export: PNG mit 300 dpi und PDF in exakter Größe
-   - `card_preview` beim Speichern erzeugen
+   - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (gebaut, siehe Kap. 6). **Als Nächstes im Browser testen:** Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG (Größe 1276 × 1949 px bei 108 × 165 mm) und PDF, Speichern, Duplizieren, Löschsperre
+   - Teil 2: Seite `/release/<id>/karte` mit Anpassungen (verschieben, ein-/ausblenden, Text) über `diffOverrides`; `card_preview` nach dem Speichern von Release, Exemplar-Fotos und Karte neu erzeugen; nach dem Speichern einer Vorlage die Vorschauen aller betroffenen Releases erneuern; Link „Karte gestalten“ im Release-Editor (CardPanel)
 6. **Produktion**
    - `./deploy.sh` auf dem Host
    - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
@@ -258,8 +267,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 ### Offene Punkte
 - Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
-- PDF-Export: Bibliothek wählen (jsPDF/pdf-lib im Browser oder der vorhandene Gotenberg-Container).
-- Code-Splitting: Das Bundle liegt bei rund 910 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer sollte per Lazy Load nachgeladen werden, die Editoren ebenfalls (`lazyRouteComponent`).
+- Code-Splitting: Das Haupt-Bundle liegt bei rund 990 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer wird bereits per `lazyRouteComponent` nachgeladen, die anderen Editoren könnten folgen.
 
 ---
 
@@ -278,6 +286,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - **`@collection.…` in Filtern** ist in PocketBase 0.40 nur für Superuser erlaubt (403). Für Kennzahlen deshalb eine View mit Relationsspalte und die Rückverknüpfung `<view>_via_<feld>` nutzen.
 - **Mehrere `?`-Bedingungen auf derselben Rückverknüpfung** (`items_via_release.x ?= … && items_via_release.y ?= …`) beziehen sich auf denselben Datensatz.
 - **View-Collections mit Relationsspalte** würden als Verweis zählen. `lib/refs.js` überspringt Views; neue Views mit Relationen sind damit kein Problem.
+- **Kein zweiter Vite-Server** auf demselben `web/node_modules`: Beide teilen sich den Cache `node_modules/.vite`, die zweite Instanz liefert eine weiße Seite. Für UI-Tests gegen eine eigene PocketBase einen eigenen Cache setzen (`--force` bzw. `cacheDir`).
+- **Konva in mm:** Die Kartengruppe wird skaliert, nicht die Stage. Der Transformer liegt unskaliert im Layer, sonst wachsen die Griffe mit dem Zoom. Nach dem Transformieren wird die Skalierung in Breite/Höhe umgerechnet und die Karte neu aufgebaut.
 - **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
 
 ---

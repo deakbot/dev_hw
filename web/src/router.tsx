@@ -2,6 +2,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
 } from "@tanstack/react-router";
@@ -10,12 +11,12 @@ import { hasSession } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { LoginPage } from "@/routes/LoginPage";
 import { CollectionPage } from "@/routes/CollectionPage";
-import { PlaceholderPage } from "@/routes/PlaceholderPage";
 import { MasterDataPage } from "@/routes/MasterDataPage";
 import { ReleaseEditorPage, type ReleaseSearch } from "@/routes/ReleaseEditorPage";
 import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
 import { itemCountQuery, releaseQuery } from "@/lib/releases";
 import { parseCollectionSearch } from "@/lib/collection";
+import { templateQuery, templatesQuery, templateUsageQuery } from "@/lib/card/data";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -82,10 +83,23 @@ const releaseRoute = createRoute({
   component: ReleaseEditorPage,
 });
 
+// Card Designer: Konva, Schriften und pdf-lib werden erst hier geladen
 const cardsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/karten",
-  component: () => <PlaceholderPage title="Card Designer" text="Vorlagen für die Blisterkarten, Export als PNG und PDF in Originalgröße." />,
+  loader: ({ context }) =>
+    Promise.allSettled([
+      context.queryClient.ensureQueryData(templatesQuery),
+      context.queryClient.ensureQueryData(templateUsageQuery),
+    ]),
+  component: lazyRouteComponent(() => import("@/routes/CardTemplatesPage"), "CardTemplatesPage"),
+});
+
+const cardTemplateRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/karten/$id",
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(templateQuery(params.id)).catch(() => undefined),
+  component: lazyRouteComponent(() => import("@/routes/CardTemplateEditorPage"), "CardTemplateEditorPage"),
 });
 
 // /stammdaten → erster Bereich
@@ -129,7 +143,14 @@ const masterDataRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([collectionRoute, releaseRoute, cardsRoute, masterDataIndexRoute, masterDataRoute]),
+  appRoute.addChildren([
+    collectionRoute,
+    releaseRoute,
+    cardsRoute,
+    cardTemplateRoute,
+    masterDataIndexRoute,
+    masterDataRoute,
+  ]),
 ]);
 
 export function makeRouter(queryClient: QueryClient) {
