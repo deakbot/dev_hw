@@ -212,7 +212,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Stammdaten-Backend: Nutzung zählen, Löschsperre bei Verweisen, 5 Ende-zu-Ende-Tests
 - [x] Stammdaten-UI: 8 Bereiche, Liste mit Logo und Nutzung, Anlegen/Bearbeiten/Löschen, Logo-Upload (im Browser bestätigt am 15.12.2026: Anlegen mit Logo, Zuordnung, Löschsperre, doppelter Name, Bereichswechsel)
 - [x] Release-Editor: Abschnitte 01–05, Karte, Einordnung mit Logos und Abhängigkeiten, Kopie anlegen, Löschsperre
-- [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests; Editor und Exemplare im Browser noch zu bestätigen)
+- [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
 - [x] Datenmodell (3 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
@@ -229,7 +229,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 
 1. ~~**Design B ins Gerüst übernehmen**~~ (erledigt, siehe Kap. 6 „Umsetzung im Code“)
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
-3. ~~**Release-Editor**~~ (erledigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“; Bestätigung im Browser steht aus)
+3. ~~**Release-Editor**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“)
 4. **Sammlung**
    - Galerie (Karten) und Tabelle
    - Alle Filter aus Feldkatalog Kap. 7 im URL-State
