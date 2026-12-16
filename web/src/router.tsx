@@ -10,12 +10,12 @@ import type { QueryClient } from "@tanstack/react-query";
 import { hasSession } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { LoginPage } from "@/routes/LoginPage";
-import { CollectionPage } from "@/routes/CollectionPage";
+import { LibraryPage } from "@/routes/LibraryPage";
 import { MasterDataPage } from "@/routes/MasterDataPage";
 import { ReleaseEditorPage, type ReleaseSearch } from "@/routes/ReleaseEditorPage";
 import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
 import { itemCountQuery, releaseQuery } from "@/lib/releases";
-import { parseCollectionSearch } from "@/lib/collection";
+import { parseLibrarySearch } from "@/lib/library";
 import { cardReleaseQuery, templateIdOf, templateQuery, templatesQuery, templateUsageQuery } from "@/lib/card/data";
 
 interface RouterContext {
@@ -55,12 +55,12 @@ const appRoute = createRoute({
 });
 
 // Sammlung: Suche, Ansicht, Sortierung und alle Filter stehen in der URL
-// (lib/collection.ts), damit sich Ansichten als Lesezeichen speichern lassen.
-const collectionRoute = createRoute({
+// (lib/library.ts), damit sich Ansichten als Lesezeichen speichern lassen.
+const libraryRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
-  validateSearch: parseCollectionSearch,
-  component: CollectionPage,
+  validateSearch: parseLibrarySearch,
+  component: LibraryPage,
 });
 
 // Release-Editor: /release/neu (optional ?von=<id> als Vorlage) oder /release/<id>
@@ -156,7 +156,7 @@ const masterDataRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
-    collectionRoute,
+    libraryRoute,
     releaseRoute,
     releaseCardRoute,
     cardsRoute,

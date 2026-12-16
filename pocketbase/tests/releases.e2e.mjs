@@ -51,7 +51,7 @@ test("Release: Pflichtfelder, leere Zahlen und Auswahlen", async () => {
   // So speichert der Editor „keine Angabe“: Zahlen 0, Auswahlen leer
   const rel = await create("releases", {
     name: "Bone Shaker", year: 2026, status: "th",
-    variant_no: 0, collector_no: 0, series_no: 0, edition_size: 0,
+    variant_no: 0, year_no: 0, collection_no: 0, edition_size: 0,
     pack_type: "", scale: "", card_type: "", base_material: "",
     tags: ["Flammen", "Hot Rod"],
   });

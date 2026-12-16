@@ -29,7 +29,7 @@ export interface CardImages {
   assets: Record<string, HTMLImageElement>;
   logos: Partial<Record<LogoSource, HTMLImageElement>>;
   photo?: HTMLImageElement;
-  /** Bandhintergrund der Serie */
+  /** Bandhintergrund der Kollektion */
   pattern?: HTMLImageElement;
 }
 
@@ -96,7 +96,7 @@ export async function loadCardImages(
     })(),
     (async () => {
       out.pattern = def.elements.some((e) => e.type === "shape" && e.pattern)
-        ? ((await loadImage(data.series.pattern)) ?? undefined)
+        ? ((await loadImage(data.collection.pattern)) ?? undefined)
         : undefined;
     })(),
   ]);
@@ -229,7 +229,7 @@ function fillElement<G extends Konva.Group>(g: G, e: CardElement, ctx: Ctx): G |
       }));
       break;
     case "text":
-      g.add(textNode(e, resolveText(e.text, data.fields), resolveColor(e.fill, e.fillSource, data.series)));
+      g.add(textNode(e, resolveText(e.text, data.fields), resolveColor(e.fill, e.fillSource, data.collection)));
       break;
     case "shape":
       if (e.path) shapeNodes(g, e, ctx);
@@ -302,7 +302,7 @@ function fillElement<G extends Konva.Group>(g: G, e: CardElement, ctx: Ctx): G |
 }
 
 /**
- * Form: Fläche, darüber der Bandhintergrund der Serie (auf die Form
+ * Form: Fläche, darüber der Bandhintergrund der Kollektion (auf die Form
  * zugeschnitten), oben die Kontur. Gezeichnet wird ein Path2D direkt, damit
  * die Kontur trotz ungleicher Streckung überall gleich dick (mm) bleibt.
  */
@@ -310,7 +310,7 @@ function shapeNodes(g: Konva.Group, e: ShapeElement, { data, images, cardWidth }
   const { width: w, height: h } = e;
   const path = scaledPath(e.path, e.pathX, e.pathY, e.pathWidth, e.pathHeight, w, h);
   const rule: CanvasFillRule = e.evenOdd ? "evenodd" : "nonzero";
-  const fill = resolveColor(e.fill, e.fillSource, data.series);
+  const fill = resolveColor(e.fill, e.fillSource, data.collection);
   if (fill) {
     g.add(new Konva.Shape({
       listening: false,

@@ -8,9 +8,9 @@
 // Stammdaten-Collections, die vor dem Löschen geprüft werden
 var MASTER = [
   "categories",
+  "collections",
   "series",
   "subseries",
-  "licensors",
   "error_types",
   "card_templates",
 ];
@@ -19,8 +19,8 @@ var MASTER = [
 var LABELS = {
   releases: ["Release", "Releases"],
   items: ["Exemplar", "Exemplare"],
+  collections: ["Kollektion", "Kollektionen"],
   series: ["Serie", "Serien"],
-  subseries: ["Unterserie", "Unterserien"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 
@@ -59,7 +59,7 @@ function refSource(r) {
 }
 
 // Nutzung aller Datensätze einer Collection:
-// { "<id>": { total: 3, by: { releases: 2, series: 1 } } }
+// { "<id>": { total: 3, by: { releases: 2, collection: 1 } } }
 function usage(app, collectionName) {
   var col = app.findCollectionByNameOrId(collectionName);
   var refs = referencingFields(app, col.id);
@@ -81,7 +81,7 @@ function usage(app, collectionName) {
   return result;
 }
 
-// Verweise auf genau einen Datensatz: { releases: 2, series: 1 }
+// Verweise auf genau einen Datensatz: { releases: 2, collection: 1 }
 function countFor(app, record) {
   var refs = referencingFields(app, record.collection().id);
   var by = {};

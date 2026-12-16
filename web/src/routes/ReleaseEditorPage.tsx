@@ -26,7 +26,7 @@ import {
 import { useOptions } from "@/components/RelationCombobox";
 import { ItemsPanel } from "@/components/release/ItemsPanel";
 import { useFileToken } from "@/hooks/useFileToken";
-import { lastCollectionSearch } from "@/lib/collection";
+import { lastLibrarySearch } from "@/lib/library";
 import { refreshCard } from "@/lib/cardRefresh";
 import {
   CheckField,
@@ -69,7 +69,7 @@ export function ReleaseEditorPage() {
     return (
       <div className="flex flex-col items-start gap-4 border border-dashed p-8 text-sm text-muted-foreground">
         {notFound ? "Release nicht gefunden." : "Laden fehlgeschlagen."}
-        <Link to="/" search={lastCollectionSearch()} className={buttonVariants({ variant: "outline" })}>
+        <Link to="/" search={lastLibrarySearch()} className={buttonVariants({ variant: "outline" })}>
           Zur Sammlung
         </Link>
       </div>
@@ -127,45 +127,45 @@ function ReleaseForm({
     withResolver: true,
   });
 
-  // --- Einordnung: Kategorie → Serie → Unterserie hängen zusammen ---------
+  // --- Einordnung: Kategorie → Kollektion → Serie hängen zusammen ---------
+  const collections = useOptions("collections").data;
   const series = useOptions("series").data;
-  const subseries = useOptions("subseries").data;
-  const [category, seriesId] = useWatch({ control, name: ["category", "series"] });
+  const [category, collId] = useWatch({ control, name: ["category", "collection"] });
   const set = (name: keyof ReleaseValues, value: string) =>
     setValue(name, value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
 
   function pickCategory(cat: string) {
     set("category", cat);
-    const s = series?.find((o) => o.id === getValues("series"))?.record;
+    const s = collections?.find((o) => o.id === getValues("collection"))?.record;
     if (cat && s && s.category !== cat) {
+      set("collection", "");
       set("series", "");
-      set("subseries", "");
     }
   }
 
-  function pickSeries(sid: string) {
-    set("series", sid);
-    const s = series?.find((o) => o.id === sid)?.record;
+  function pickCollection(sid: string) {
+    set("collection", sid);
+    const s = collections?.find((o) => o.id === sid)?.record;
     if (!s) return;
     set("category", String(s.category));
-    const sub = subseries?.find((o) => o.id === getValues("subseries"))?.record;
-    if (sub && sub.series !== sid) set("subseries", "");
-    if (!getValues("series_total") && Number(s.size) > 0) set("series_total", String(s.size));
+    const sub = series?.find((o) => o.id === getValues("series"))?.record;
+    if (sub && sub.collection !== sid) set("series", "");
+    if (!getValues("collection_total") && Number(s.size) > 0) set("collection_total", String(s.size));
   }
 
-  function pickSubseries(uid: string) {
-    set("subseries", uid);
-    const sub = subseries?.find((o) => o.id === uid)?.record;
-    if (sub && sub.series !== getValues("series")) pickSeries(String(sub.series));
+  function pickSeries(uid: string) {
+    set("series", uid);
+    const sub = series?.find((o) => o.id === uid)?.record;
+    if (sub && sub.collection !== getValues("collection")) pickCollection(String(sub.collection));
   }
 
-  const seriesFilter = useCallback((r: MasterRecord) => !category || r.category === category, [category]);
-  const subseriesFilter = useCallback(
+  const collectionFilter = useCallback((r: MasterRecord) => !category || r.category === category, [category]);
+  const seriesFilter = useCallback(
     (r: MasterRecord) =>
-      seriesId
-        ? r.series === seriesId
-        : !category || series?.find((o) => o.id === r.series)?.record.category === category,
-    [seriesId, category, series],
+      collId
+        ? r.collection === collId
+        : !category || collections?.find((o) => o.id === r.collection)?.record.category === category,
+    [collId, category, collections],
   );
   const parentFilter = useCallback(
     (r: MasterRecord) => r.id !== record?.id && CONTAINER_PACKS.includes(String(r.pack_type)),
@@ -219,7 +219,7 @@ function ReleaseForm({
       queryClient.removeQueries({ queryKey: ["release", record!.id] });
       afterChange();
       toast.success("Release gelöscht.");
-      navigate({ to: "/", search: lastCollectionSearch() });
+      navigate({ to: "/", search: lastLibrarySearch() });
     },
     // Die Sperre im Server nennt den Grund (Exemplare, „Teil von“)
     onError: (err) => toast.error(err instanceof Error ? err.message : "Löschen fehlgeschlagen."),
@@ -234,7 +234,7 @@ function ReleaseForm({
         <div className="flex min-w-0 flex-col gap-2">
           <Link
             to="/"
-            search={lastCollectionSearch()}
+            search={lastLibrarySearch()}
             className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden />
@@ -277,7 +277,7 @@ function ReleaseForm({
               </Link>
             </>
           )}
-          <Link to="/" search={lastCollectionSearch()} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link to="/" search={lastLibrarySearch()} className={buttonVariants({ variant: "outline", size: "lg" })}>
             {dirty ? "Abbrechen" : "Schließen"}
           </Link>
           <Button type="submit" form="release-form" size="lg" className="font-semibold" disabled={save.isPending}>
@@ -295,11 +295,11 @@ function ReleaseForm({
         >
           <Section no="01" title="Identifikation">
             <FieldGrid>
-              <TextField control={control} name="name" label="Modellname (Casting)" required wide autoFocus={isNew} />
+              <TextField control={control} name="name" label="Modell (Casting)" required wide autoFocus={isNew} />
               <TextField control={control} name="year" label="Jahr" required mono numeric />
               <TextField control={control} name="toy_number" label="Toy-Nr." mono upper placeholder="z. B. HTB62" />
-              <NumberPairField control={control} name="collector_no" total="collector_total" label="Kollektionsnr." />
-              <NumberPairField control={control} name="series_no" total="series_total" label="Nr. in Serie" />
+              <NumberPairField control={control} name="year_no" total="year_total" label="Jahresnr." />
+              <NumberPairField control={control} name="collection_no" total="collection_total" label="Kollektionsnr." />
               <TextField control={control} name="assortment" label="Assortment-Nr." mono upper placeholder="z. B. L2593" />
               <TextField control={control} name="case_letter" label="Case / Mix" mono upper placeholder="A–Q" />
               <TextField control={control} name="variant_no" label="Variante" mono numeric placeholder="1 = Erstfarbe" />
@@ -309,34 +309,34 @@ function ReleaseForm({
           <Section
             no="02"
             title="Einordnung"
-            hint="Kategorie → Serie → Unterserie, dazu der Lizenzgeber. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
+            hint="Kategorie → Kollektion → Serie, dazu die Unterserie. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
           >
             <FieldGrid min={280}>
               <ClassificationField control={control} name="category" label="Kategorie" collection="categories" onPick={pickCategory} />
+              <ClassificationField
+                control={control}
+                name="collection"
+                label="Kollektion"
+                collection="collections"
+                filter={collectionFilter}
+                emptyText="Keine Kollektion in dieser Kategorie."
+                onPick={pickCollection}
+              />
               <ClassificationField
                 control={control}
                 name="series"
                 label="Serie"
                 collection="series"
                 filter={seriesFilter}
-                emptyText="Keine Serie in dieser Kategorie."
+                emptyText="Keine Serie zu dieser Kollektion."
                 onPick={pickSeries}
               />
+              <ChoiceField control={control} name="pack_type" label="Packungstyp" choices={PACK_TYPES} />
               <ClassificationField
                 control={control}
                 name="subseries"
                 label="Unterserie"
                 collection="subseries"
-                filter={subseriesFilter}
-                emptyText="Keine Unterserie zu dieser Serie."
-                onPick={pickSubseries}
-              />
-              <ChoiceField control={control} name="pack_type" label="Packungstyp" choices={PACK_TYPES} />
-              <ClassificationField
-                control={control}
-                name="licensor"
-                label="Lizenzgeber"
-                collection="licensors"
               />
               <RelationField
                 control={control}
@@ -460,21 +460,21 @@ const STATUS_ON: Record<Status, string> = {
   limited: "aria-pressed:bg-foreground aria-pressed:text-background",
 };
 
-/** Karte: Kartentyp, Vorlage (Standard aus der Serie) und Vorschau */
+/** Karte: Kartentyp, Vorlage (Standard aus der Kollektion) und Vorschau */
 function CardPanel({ control, record }: { control: Control<ReleaseValues>; record?: ReleaseRecord }) {
   const token = useFileToken();
-  const [seriesId, cardType] = useWatch({ control, name: ["series", "card_type"] });
-  const series = useOptions("series").data?.find((o) => o.id === seriesId)?.record;
+  const [collId, cardType] = useWatch({ control, name: ["collection", "card_type"] });
+  const collection = useOptions("collections").data?.find((o) => o.id === collId)?.record;
   const templates = useOptions("card_templates").data;
-  const seriesTemplate = templates?.find((t) => t.id === series?.card_template)?.label;
+  const collectionTemplate = templates?.find((t) => t.id === collection?.card_template)?.label;
   const templateFilter = useCallback(
     (r: MasterRecord) => !cardType || !r.card_type || r.card_type === cardType,
     [cardType],
   );
   const preview = record?.card_preview;
-  // Gespeicherte Vorlage: eigene oder die der Serie. Die Kartenseite zeigt den gespeicherten Stand.
-  const savedSeries = useOptions("series").data?.find((o) => o.id === record?.series)?.record;
-  const hasTemplate = !!(record?.card_template || savedSeries?.card_template);
+  // Gespeicherte Vorlage: eigene oder die der Kollektion. Die Kartenseite zeigt den gespeicherten Stand.
+  const savedCollection = useOptions("collections").data?.find((o) => o.id === record?.collection)?.record;
+  const hasTemplate = !!(record?.card_template || savedCollection?.card_template);
   const frame =
     "flex aspect-[2/3] w-full max-w-[240px] items-center justify-center self-center border border-dashed bg-background p-4 text-center text-[13px] text-muted-foreground";
   const image =
@@ -502,7 +502,7 @@ function CardPanel({ control, record }: { control: Control<ReleaseValues>; recor
           <div className={frame}>
             {image ??
               (record
-                ? "Noch keine Karte. Unten eine Vorlage wählen und speichern, oder der Serie eine Vorlage geben."
+                ? "Noch keine Karte. Unten eine Vorlage wählen und speichern, oder der Kollektion eine Vorlage geben."
                 : "Die Karte entsteht nach dem Anlegen aus der Vorlage.")}
           </div>
         )}
@@ -526,11 +526,11 @@ function CardPanel({ control, record }: { control: Control<ReleaseValues>; recor
           label="Kartenvorlage"
           collection="card_templates"
           filter={templateFilter}
-          placeholder={seriesTemplate ? `Standard: ${seriesTemplate}` : "Keine Angabe"}
+          placeholder={collectionTemplate ? `Standard: ${collectionTemplate}` : "Keine Angabe"}
           emptyText="Keine Vorlage für diesen Kartentyp."
           hint={
-            seriesTemplate
-              ? "Leer lassen, um die Vorlage der Serie zu verwenden."
+            collectionTemplate
+              ? "Leer lassen, um die Vorlage der Kollektion zu verwenden."
               : "Vorlagen entstehen im Card Designer."
           }
         />

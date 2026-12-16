@@ -1,7 +1,7 @@
 # Hot Wheels Verwaltung – Feldkatalog für die Eingabemasken
 
 Stand: 16.12.2026
-Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Serien, Lizenzgeber, Error-Typen …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
+Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Kollektionen, Serien, Unterserien, Error-Typen …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
 
 Umsetzung im Schema: `pocketbase/pb_migrations/1797292800_init.js`.
 
@@ -11,7 +11,7 @@ Umsetzung im Schema: `pocketbase/pb_migrations/1797292800_init.js`.
 
 | Ebene | Was es ist | Warum getrennt |
 |---|---|---|
-| **Einordnung** (Stammdaten) | Kategorie → Serie → Unterserie, frei angelegt | Es gibt keine fest vorgegebenen Reihen. Du baust die Struktur selbst. |
+| **Einordnung** (Stammdaten) | Kategorie → Kollektion → Serie, frei angelegt | Es gibt keine fest vorgegebenen Reihen. Du baust die Struktur selbst. |
 | **Release** | Das Produkt, wie Mattel es verpackt hat: Modell + Farbe + Deko + Karte | Farbvarianten teilen sich bei der Mainline dieselbe Kollektionsnummer, sind aber eigene Releases. |
 | **Exemplar** | Dein physisches Stück | Mehrere Exemplare pro Release möglich. Zustand, Fotos, Kauf und **Error** gehören zum Exemplar, nicht zum Release. |
 
@@ -24,13 +24,15 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 | Ebene | Felder | Beispiele zur Orientierung |
 |---|---|---|
 | **Kategorie / Linie** | Name, **Logo**, Farbe, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
-| **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, für die Karte Bandfarbe, Schriftfarbe und Bandhintergrund (optional), Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
-| **Unterserie** | Name, **Logo**, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
-| **Lizenzgeber** | Name, **Logo**, Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
+| **Kollektion** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Kollektion (z. B. 5 oder 10), Standard-Kartenvorlage, für die Karte Bandfarbe, Schriftfarbe und Bandhintergrund (optional), Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
+| **Serie** | Name, **Logo**, Kollektion, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
+| **Unterserie** | Name, **Logo**, Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
 
 Logos (PNG, SVG, WebP, JPEG, max. 5 MB) gehören zum Stammdaten-Eintrag. Sie werden einmal gepflegt und erscheinen überall, wo der Eintrag verwendet wird: in der Einordnung des Release-Editors, in den Stammdaten-Listen und als Platzhalter auf den Karten im Card Designer.
 
-Der **Lizenzgeber** steht neben Kategorie → Serie → Unterserie. Marken entfallen (16.12.2026): Die Marke gehört zum Modell, z. B. „BATMAN: Classic TV Series“ als Modell.
+Begriffe seit 16.12.2026: Kollektion (vorher Serie), Serie (vorher Unterserie), Unterserie (vorher Lizenzgeber), Modell (vorher Modellname), Jahresnr. 105/250 (vorher Kollektionsnr.), Kollektionsnr. 3/5 (vorher Nr. in Serie).
+
+Die **Unterserie** steht neben Kategorie → Kollektion → Serie. Marken entfallen (16.12.2026): Die Marke gehört zum Modell, z. B. „BATMAN: Classic TV Series“ als Modell.
 
 Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026). Lackarten, Radtypen und Lagerorte entfallen (16.12.2026).
 
@@ -41,21 +43,21 @@ Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026). Lackarten, R
 ### A – Identifikation
 | Feld | Typ | Hinweis |
 |---|---|---|
-| Modellname (Casting) * | Text | z. B. „'55 Chevy Bel Air Gasser“, „BATMAN: Classic TV Series“ |
+| Modell (Casting) * | Text | z. B. „'55 Chevy Bel Air Gasser“, „BATMAN: Classic TV Series“ |
 | Jahr * | Zahl | Release-Jahr |
 | Toy-Nr. / SKU | Text (5 Zeichen) | Mattel-Artikelnummer, z. B. HTB62. Steht als erste 5 Zeichen oben auf der Karte |
 | Assortment-Nr. | Text, optional | z. B. L2593 (Mainline US), FLF56 (Team Transport) |
 | Case / Mix | Buchstabe, optional | Mainline A–Q. Nur auf US-Karten ableitbar |
-| Kollektionsnr. | Zahl + Gesamt | z. B. 58 / 250 |
-| Nr. in Serie | Zahl + Gesamt | z. B. 5 / 10. Chase bei Premium oft 0 / 5 |
+| Jahresnr. | Zahl + Gesamt | z. B. 58 / 250 |
+| Kollektionsnr. | Zahl + Gesamt | z. B. 5 / 10. Chase bei Premium oft 0 / 5 |
 | Variante | Zahl | 1 = Erstfarbe, 2 = 2. Farbe … |
 | Neues Casting | Ja/Nein | „New Model“ im jeweiligen Jahr |
 
 ### B – Einordnung
 | Feld | Typ |
 |---|---|
-| Kategorie, Serie, Unterserie | Verknüpfung zu Stammdaten |
-| Lizenzgeber | Verknüpfung zu Stammdaten, optional |
+| Kategorie, Kollektion, Serie | Verknüpfung zu Stammdaten |
+| Unterserie | Verknüpfung zu Stammdaten, optional |
 | Packungstyp | Auswahl: Single, 2-Pack, 3-Pack, 5-Pack, Multipack, Team Transport (Auto + Transporter), Box-Set |
 | Teil von | Verknüpfung zu einem Multipack-/Set-Release, optional |
 
@@ -83,7 +85,7 @@ Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026). Lackarten, R
 | Feld | Typ | Hinweis |
 |---|---|---|
 | Kartentyp | Auswahl | US Long Card · International Long Card · Short Card · Box/Fensterbox · Acryl/Clamshell · ohne |
-| Kartenvorlage | Verknüpfung Card Designer | Standard kommt aus der Serie, beim Release überschreibbar |
+| Kartenvorlage | Verknüpfung Card Designer | Standard kommt aus der Kollektion, beim Release überschreibbar |
 | Anpassungen | JSON | Abweichungen von der Vorlage für dieses Release |
 
 ### F – Sonstiges
@@ -120,7 +122,7 @@ Notizen, Tags.
 
 ## 5. Hilfetexte für TH / STH / Chase
 
-- **Treasure Hunt (TH):** Seit 2013 stecken THs in den normalen Mini-Collections statt in einer eigenen Serie. Erkennbar am Kreis-Flammen-Symbol auf dem Auto. Auf der Karte steht hinter dem Auto eine **silberne** Flamme.
+- **Treasure Hunt (TH):** Seit 2013 stecken THs in den normalen Mini-Collections statt in einer eigenen Kollektion. Erkennbar am Kreis-Flammen-Symbol auf dem Auto. Auf der Karte steht hinter dem Auto eine **silberne** Flamme.
 - **Super Treasure Hunt (STH):** Aufgewertete Version eines normalen Mainline-Autos mit Spectraflame-Lack, Real Riders und „TH“-Schriftzug auf dem Auto. Auf der Karte steht eine **goldene** Flamme.
 - **Premium-Chase:** Car Culture hat seit 2022 Chase-Autos, nummeriert als 0/5. Bis 2025 waren sie meist schwarz, 2026 satin-gold mit Jubiläumslogo. Boulevard hat laut Bericht von 2026 keinen Chase.
 - **Mainline-Nummerierung:** 250 nummerierte Autos pro Jahr. Farbvarianten behalten die Nummer. THs und Händler-Exclusives tragen ebenfalls Nummern. Mini-Collections umfassen 5–10 Modelle.
@@ -136,11 +138,11 @@ Notizen, Tags.
 - Maße (mm) und Ausrichtung. Export in Originalgröße: PNG mit 300 dpi, PDF in exakten mm
 - Hintergrund (Bild/Farbe), Logos
 - Elemente: Text, Bild, Form, jeweils mit Position, Größe, Drehung, Schrift, Farbe
-- Platzhalter, die beim Release automatisch befüllt werden: `{modellname}`, `{serie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`
+- Platzhalter, die beim Release automatisch befüllt werden: `{modell}`, `{kollektion}`, `{kollektionsnr}`, `{jahresnr}`, `{toy_nr}`, `{jahr}`
 - TH-Flamme automatisch je Status (silber bei TH, gold bei STH)
 - Fotobereich (Blister), in dem das Autofoto sitzt
 
-- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_lizenzgeber}`
+- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_kollektion}`, `{logo_serie}`, `{logo_unterserie}`
 
 **Pro Release:** Vorlage übernehmen und einzelne Elemente verschieben, ein- oder ausblenden (gespeichert als Anpassungen).
 
@@ -150,11 +152,11 @@ Notizen, Tags.
 
 ## 7. Suche und Filter
 
-- **Live-Suche** (Debounce ca. 300 ms) über Modellname, Toy-Nr., Serie, Kategorie, Farbe, Deko, Notizen
-- **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Lizenzgeber, Packungstyp, Kartentyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Kaufdatum/Preis (Bereich)
+- **Live-Suche** (Debounce ca. 300 ms) über Modell, Toy-Nr., Kollektion, Kategorie, Farbe, Deko, Notizen
+- **Filter:** Kategorie, Kollektion, Serie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Unterserie, Packungstyp, Kartentyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Kaufdatum/Preis (Bereich)
 - Filter im URL halten, damit Ansichten als Lesezeichen gespeichert werden können
 - Exemplar-Filter beziehen sich auf **ein** Exemplar: „lose“ + „Error“ findet Releases mit einem losen Error-Exemplar, nicht eines losen und eines anderen mit Error. Preis- und Datumsfilter übergehen Exemplare ohne Angabe
-- Umsetzung: `web/src/lib/collection.ts`, Kennzahlen je Release in der View `release_stats`
+- Umsetzung: `web/src/lib/library.ts`, Kennzahlen je Release in der View `release_stats`
 
 ---
 

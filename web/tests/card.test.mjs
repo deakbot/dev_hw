@@ -30,9 +30,9 @@ import {
 import { crc32, withDpi } from "../src/lib/card/png.ts";
 
 test("Platzhalter: bekannte ersetzen, unbekannte stehen lassen", () => {
-  const fields = { modellname: "Twin Mill", nr_in_serie: "5/10", serie: "" };
-  assert.equal(resolveText("{modellname} · {nr_in_serie}", fields), "Twin Mill · 5/10");
-  assert.equal(resolveText("{serie}|{gibtsnicht}", fields), "|{gibtsnicht}");
+  const fields = { modell: "Twin Mill", kollektionsnr: "5/10", kollektion: "" };
+  assert.equal(resolveText("{modell} · {kollektionsnr}", fields), "Twin Mill · 5/10");
+  assert.equal(resolveText("{kollektion}|{gibtsnicht}", fields), "|{gibtsnicht}");
   assert.equal(resolveText("{jahr}", sampleData().fields), "2026");
 });
 
@@ -40,7 +40,7 @@ test("Definition einlesen: Standardwerte, kaputte Einträge, doppelte IDs", () =
   const def = parseDefinition({
     background: { color: "#123456", fit: "quatsch" },
     elements: [
-      { type: "text", id: "a", text: "{modellname}", fontSize: "groß", align: "mittig" },
+      { type: "text", id: "a", text: "{modell}", fontSize: "groß", align: "mittig" },
       { type: "text", id: "a" },
       { type: "unbekannt", id: "x" },
       null,
@@ -51,7 +51,7 @@ test("Definition einlesen: Standardwerte, kaputte Einträge, doppelte IDs", () =
   assert.equal(def.background.fit, "cover");
   assert.equal(def.elements.length, 3);
   const [t, t2, logo] = def.elements;
-  assert.equal(t.text, "{modellname}");
+  assert.equal(t.text, "{modell}");
   assert.equal(t.fontSize, 14, "ungültige Zahl → Standard");
   assert.equal(t.align, "left");
   assert.equal(t.visible, true);
@@ -87,7 +87,7 @@ test("Startvorlage ist vollständig und übersteht das Einlesen unverändert", (
 test("Anpassungen: nur Abweichungen speichern und wieder anwenden", () => {
   const tpl = parseDefinition({
     elements: [
-      newElement("text", { id: "name", text: "{modellname}", x: 5, y: 150 }),
+      newElement("text", { id: "name", text: "{modell}", x: 5, y: 150 }),
       newElement("flame", { id: "flame", x: 80, y: 50 }),
       newElement("rect", { id: "band", y: 30 }),
     ],
@@ -171,7 +171,7 @@ test("Anpassung setzen: Abweichung bleibt, Rückkehr zur Vorlage entfernt sie", 
   const { setOverride } = await import("../src/lib/card/model.ts");
   const def = parseDefinition({
     elements: [
-      { id: "t", type: "text", text: "{modellname}", x: 5, y: 5 },
+      { id: "t", type: "text", text: "{modell}", x: 5, y: 5 },
       { id: "r", type: "rect", x: 0, y: 0 },
     ],
   });
@@ -182,7 +182,7 @@ test("Anpassung setzen: Abweichung bleibt, Rückkehr zur Vorlage entfernt sie", 
   // zurück auf den Wert der Vorlage → nur noch der Text weicht ab
   ov = setOverride(def, ov, "t", { x: 5 });
   assert.deepEqual(ov.t, { text: "Eigener Text" });
-  ov = setOverride(def, ov, "t", { text: "{modellname}" });
+  ov = setOverride(def, ov, "t", { text: "{modell}" });
   assert.equal("t" in ov, false);
   // Anpassungen für Elemente einer anderen Vorlage bleiben stehen
   const kept = setOverride(def, { fremd: { x: 1 } }, "r", { y: 3 });
@@ -224,28 +224,28 @@ test("SVG-Hilfen: Polygon, Rechteck, viewBox", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Formen und Farben der Serie
+// Formen und Farben der Kollektion
 // ---------------------------------------------------------------------------
 
-test("Farbquelle: Serie, wenn gesetzt, sonst die feste Farbe", () => {
-  const series = { band: "#1D1D1B", text: "", pattern: "" };
-  assert.equal(resolveColor("#FFFFFF", "series_band", series), "#1D1D1B");
-  assert.equal(resolveColor("#FFFFFF", "series_text", series), "#FFFFFF", "Serie ohne Schriftfarbe");
-  assert.equal(resolveColor("#FFFFFF", "fixed", series), "#FFFFFF");
-  assert.deepEqual(sampleData().series, { band: "", text: "", pattern: "" });
+test("Farbquelle: Kollektion, wenn gesetzt, sonst die feste Farbe", () => {
+  const collection = { band: "#1D1D1B", text: "", pattern: "" };
+  assert.equal(resolveColor("#FFFFFF", "collection_band", collection), "#1D1D1B");
+  assert.equal(resolveColor("#FFFFFF", "collection_text", collection), "#FFFFFF", "Kollektion ohne Schriftfarbe");
+  assert.equal(resolveColor("#FFFFFF", "fixed", collection), "#FFFFFF");
+  assert.deepEqual(sampleData().collection, { band: "", text: "", pattern: "" });
 });
 
 test("Form einlesen: Standardwerte, ungültiger Pfad, Farbquelle", () => {
   const def = parseDefinition({
     elements: [
-      { type: "shape", id: "a", path: "M727 238.69V733.73H661V244.69Z", pathX: 661, pathY: 238.69, pathWidth: 66, pathHeight: 495.04, fillSource: "series_band", pattern: true, patternFit: "card" },
+      { type: "shape", id: "a", path: "M727 238.69V733.73H661V244.69Z", pathX: 661, pathY: 238.69, pathWidth: 66, pathHeight: 495.04, fillSource: "collection_band", pattern: true, patternFit: "card" },
       { type: "shape", id: "b", path: "M0 0<script>", pathWidth: 10, pathHeight: 10, fillSource: "quatsch", patternFit: "quatsch" },
       { type: "shape", id: "c", path: "M0 0H1V1Z", pathWidth: 0, pathHeight: 1 },
       { type: "text", id: "d" },
     ],
   });
   const [a, b, c, d] = def.elements;
-  assert.equal(a.fillSource, "series_band");
+  assert.equal(a.fillSource, "collection_band");
   assert.equal(a.patternFit, "card");
   assert.equal(a.pattern, true);
   assert.equal(a.pathX, 661);
@@ -267,13 +267,13 @@ test("Formvorlagen: gültige Pfade, Bänder bis zur Unterkante der Short Card", 
     assert.ok(n.every((v) => v >= Math.min(p.x, p.y) - 0.01 && v <= Math.max(p.x + p.width, p.y + p.height) + 0.01), p.value);
   }
   const band = shapeFromPreset(SHAPE_PRESETS.find((p) => p.value === "band_2024"), 108);
-  assert.equal(band.fillSource, "series_band");
+  assert.equal(band.fillSource, "collection_band");
   assert.equal(band.x, 98.2);
   assert.equal(band.y, 35.5);
   assert.equal(band.width, 9.8);
   assert.equal(Math.round((band.y + band.height) * 10) / 10, 109, "endet an der Unterkante");
   const tab = shapeFromPreset(SHAPE_PRESETS.find((p) => p.value === "tab_2024"), 108);
-  assert.deepEqual([tab.x, tab.y, tab.width, tab.height], [91.2, 16.4, 16.8, 6], "Reiter wie series-number-2024.png");
+  assert.deepEqual([tab.x, tab.y, tab.width, tab.height], [91.2, 16.4, 16.8, 6], "Reiter wie collection-number-2024.png");
   assert.equal(tab.fillSource, "fixed");
 });
 
@@ -379,8 +379,8 @@ test("Logo: Höhe fest, Breite aus dem Logo, Anker und Höchstbreite", () => {
 test("Logo einlesen: alte Vorlagen behalten den Rahmen", () => {
   const def = parseDefinition({
     elements: [
-      { type: "logo", id: "a", source: "series", fit: "cover" },
-      { type: "logo", id: "b", source: "series", sizing: "height", align: "rechts", maxWidth: -3 },
+      { type: "logo", id: "a", source: "collection", fit: "cover" },
+      { type: "logo", id: "b", source: "collection", sizing: "height", align: "rechts", maxWidth: -3 },
     ],
   });
   const [a, b] = def.elements;

@@ -125,7 +125,7 @@ export function MasterForm({
       return isNew ? col.create<MasterRecord>(data) : col.update<MasterRecord>(record.id, data);
     },
     onSuccess: (rec) => {
-      // Name, Logo, bei Serien Kartenvorlage, Farben und Bandhintergrund stehen auf den Karten der Releases
+      // Name, Logo, bei Kollektionen Kartenvorlage, Farben und Bandhintergrund stehen auf den Karten der Releases
       const f = form.formState.dirtyFields as Record<string, unknown>;
       const filter = referencing(area.collection, rec.id);
       const onCard = fileChanged || f.name || f.card_template || f.band_color || f.text_color;

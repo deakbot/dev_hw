@@ -1,14 +1,14 @@
 import { pb } from "@/lib/pb";
 import { cn } from "@/lib/utils";
-import { coverUrl, fraction, statsOf, type CollectionRelease } from "@/lib/collection";
+import { coverUrl, fraction, statsOf, type LibraryRelease } from "@/lib/library";
 
 /**
  * Karte eines Releases im Hochformat (2:3). Mit Vorschau aus dem Card
  * Designer (card_preview) wird diese gezeigt. Sonst ein Platzhalter im
- * Aufbau einer Blisterkarte: Kategorie (Logo und Farbe), Kollektionsnr.,
- * Serienband, Blister mit Titelfoto und TH/STH-Flamme, Modellname.
+ * Aufbau einer Blisterkarte: Kategorie (Logo und Farbe), Jahresnr.,
+ * Kollektionsband, Blister mit Titelfoto und TH/STH-Flamme, Modell.
  */
-export function ReleaseCard({ release: r, token }: { release: CollectionRelease; token: string | undefined }) {
+export function ReleaseCard({ release: r, token }: { release: LibraryRelease; token: string | undefined }) {
   if (r.card_preview && token) {
     return (
       <div className="aspect-[2/3] w-full bg-muted">
@@ -26,7 +26,7 @@ export function ReleaseCard({ release: r, token }: { release: CollectionRelease;
   const bg = validColor(cat?.color) ?? "#1F2833";
   const ink = isLight(bg) ? "#07090C" : "#FFFFFF";
   const photo = coverUrl(statsOf(r), token, "480x0");
-  const seriesNo = r.status === "chase" && !r.series_no && r.series_total ? `0/${r.series_total}` : fraction(r.series_no, r.series_total);
+  const collectionNo = r.status === "chase" && !r.collection_no && r.collection_total ? `0/${r.collection_total}` : fraction(r.collection_no, r.collection_total);
   const flame = r.status === "th" || r.status === "sth" ? r.status : null;
 
   return (
@@ -47,13 +47,13 @@ export function ReleaseCard({ release: r, token }: { release: CollectionRelease;
             {cat?.name ?? "Ohne Kategorie"}
           </span>
         )}
-        <span className="font-mono text-[11px]">{fraction(r.collector_no, r.collector_total)}</span>
+        <span className="font-mono text-[11px]">{fraction(r.year_no, r.year_total)}</span>
       </div>
 
-      {(r.expand?.series || seriesNo) && (
+      {(r.expand?.collection || collectionNo) && (
         <div className="flex justify-between gap-1.5 bg-black/35 px-1.5 py-1 text-[10px] font-semibold text-white uppercase">
-          <span className="truncate">{r.expand?.series?.name ?? ""}</span>
-          <span className="font-mono">{seriesNo}</span>
+          <span className="truncate">{r.expand?.collection?.name ?? ""}</span>
+          <span className="font-mono">{collectionNo}</span>
         </div>
       )}
 

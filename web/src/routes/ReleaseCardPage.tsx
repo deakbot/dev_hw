@@ -1,4 +1,4 @@
-// Karte eines Releases: die Vorlage (eigene oder die der Serie) mit den Daten
+// Karte eines Releases: die Vorlage (eigene oder die der Kollektion) mit den Daten
 // des Releases. Anpassbar sind nur Lage, Größe, Drehung, Sichtbarkeit und
 // Text je Element. Gespeichert werden nur die Abweichungen
 // (releases.card_overrides), dazu die Vorschau für die Galerie.
@@ -72,7 +72,7 @@ export function ReleaseCardPage() {
     return (
       <Notice>
         <span>
-          „{rel.data.name}“ hat noch keine Kartenvorlage. Im Release-Editor unter „Karte“ eine Vorlage wählen oder der Serie
+          „{rel.data.name}“ hat noch keine Kartenvorlage. Im Release-Editor unter „Karte“ eine Vorlage wählen oder der Kollektion
           eine Vorlage geben.
         </span>
         <BackLinks id={id} />
@@ -211,7 +211,7 @@ function ReleaseCardEditor({ release, template }: { release: CardRelease; templa
           <p className="text-sm text-muted-foreground">
             {[
               `Vorlage ${template.name}`,
-              release.card_template ? "" : "über die Serie",
+              release.card_template ? "" : "über die Kollektion",
               `${fmt(base.width)} × ${fmt(base.height)} mm`,
               n ? `${n} ${n === 1 ? "Element angepasst" : "Elemente angepasst"}` : "wie die Vorlage",
             ]
@@ -311,7 +311,7 @@ function ReleaseCardEditor({ release, template }: { release: CardRelease; templa
                 <p className="text-[13px] text-muted-foreground">
                   {release.card_template
                     ? "Im Release gewählt."
-                    : "Vorlage der Serie. Eine eigene Vorlage lässt sich im Release-Editor wählen."}
+                    : "Vorlage der Kollektion. Eine eigene Vorlage lässt sich im Release-Editor wählen."}
                 </p>
                 <Link to="/karten/$id" params={{ id: template.id }} className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}>
                   <Pencil aria-hidden />

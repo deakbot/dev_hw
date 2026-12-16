@@ -69,7 +69,7 @@ test("Vorlage: Bilder hochladen, Definition und Vorschau speichern, ungenutzte B
   const definition = {
     version: 1,
     background: { color: "#1F6FD1", image: bg, fit: "cover" },
-    elements: [{ id: "name", type: "text", text: "{modellname}", x: 6, y: 145, width: 96, height: 14 }],
+    elements: [{ id: "name", type: "text", text: "{modell}", x: 6, y: 145, width: 96, height: 14 }],
   };
   const saved = await multipart("PATCH", url, { name: "Mainline 2026", definition, "assets-": [flame] }, [
     ["preview", "karte.webp", "image/webp"],
@@ -94,19 +94,19 @@ test("Vorlage: Bilder hochladen, Definition und Vorschau speichern, ungenutzte B
 test("Vorlage in Verwendung lässt sich nicht löschen", async () => {
   const tpl = await create("card_templates", { name: "Premium 2026", card_type: "us_long" });
   const cat = await create("categories", { name: "Premium" });
-  const series = await create("series", { name: "Car Culture", category: cat.id, card_template: tpl.id });
+  const collection = await create("collections", { name: "Car Culture", category: cat.id, card_template: tpl.id });
   const rel = await create("releases", { name: "Nissan Skyline", year: 2026, status: "normal", card_template: tpl.id });
 
   const r = await del("card_templates", tpl.id);
   assert.equal(r.status, 400);
   assert.match(r.data.message, /1 Release/);
-  assert.match(r.data.message, /1 Serie/);
+  assert.match(r.data.message, /1 Kollektion/);
 
   const usage = await api("GET", "/api/hw/usage/card_templates");
   assert.equal(usage.data[tpl.id].total, 2);
 
   assert.equal((await del("releases", rel.id)).status, 204);
-  assert.equal((await del("series", series.id)).status, 204);
+  assert.equal((await del("collections", collection.id)).status, 204);
   assert.equal((await del("card_templates", tpl.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
 });
@@ -139,17 +139,17 @@ test("Release: Anpassungen und Kartenvorschau speichern", async () => {
   assert.equal((await del("card_templates", tpl.id)).status, 204);
 });
 
-test("Kartenvorschauen: betroffene Releases finden (Vorlage, Serie, Stammdaten)", async () => {
+test("Kartenvorschauen: betroffene Releases finden (Vorlage, Kollektion, Stammdaten)", async () => {
   const t1 = await create("card_templates", { name: "Mainline 2024", card_type: "us_long" });
   const t2 = await create("card_templates", { name: "Mainline 2023", card_type: "us_long" });
   const cat = await create("categories", { name: "Mainline" });
-  const withTpl = await create("series", { name: "HW Flames", category: cat.id, card_template: t1.id });
-  const without = await create("series", { name: "HW Art Cars", category: cat.id });
+  const withTpl = await create("collections", { name: "HW Flames", category: cat.id, card_template: t1.id });
+  const without = await create("collections", { name: "HW Art Cars", category: cat.id });
   const rel = (name, extra) => create("releases", { name, year: 2024, status: "normal", ...extra });
   const own = await rel("Eigene Vorlage", { card_template: t1.id });
-  const viaSeries = await rel("Über die Serie", { series: withTpl.id, category: cat.id });
-  const overridden = await rel("Andere Vorlage trotz Serie", { series: withTpl.id, category: cat.id, card_template: t2.id });
-  const plain = await rel("Serie ohne Vorlage", { series: without.id, category: cat.id });
+  const viaCollection = await rel("Über die Kollektion", { collection: withTpl.id, category: cat.id });
+  const overridden = await rel("Andere Vorlage trotz Kollektion", { collection: withTpl.id, category: cat.id, card_template: t2.id });
+  const plain = await rel("Kollektion ohne Vorlage", { collection: without.id, category: cat.id });
   const bare = await rel("Ganz ohne", {});
   // alte Vorschau ohne Vorlage → muss gefunden werden, damit sie entfernt wird
   const stale = await multipart("POST", "/api/collections/releases/records", { name: "Alte Vorschau", year: 2024, status: "normal" }, [
@@ -164,43 +164,43 @@ test("Kartenvorschauen: betroffene Releases finden (Vorlage, Serie, Stammdaten)"
   };
   const ids = (...recs) => new Set(recs.map((x) => x.id));
 
-  assert.deepEqual(await find(withCard("")), ids(own, viaSeries, overridden, stale.data));
-  assert.deepEqual(await find(withCard(usingTemplate(t1.id))), ids(own, viaSeries));
+  assert.deepEqual(await find(withCard("")), ids(own, viaCollection, overridden, stale.data));
+  assert.deepEqual(await find(withCard(usingTemplate(t1.id))), ids(own, viaCollection));
   assert.deepEqual(await find(withCard(usingTemplate(t2.id))), ids(overridden));
-  assert.deepEqual(await find(withCard(referencing("series", withTpl.id))), ids(viaSeries, overridden));
-  assert.deepEqual(await find(withCard(referencing("series", without.id))), ids());
-  assert.deepEqual(await find(withCard(referencing("categories", cat.id))), ids(viaSeries, overridden));
+  assert.deepEqual(await find(withCard(referencing("collections", withTpl.id))), ids(viaCollection, overridden));
+  assert.deepEqual(await find(withCard(referencing("collections", without.id))), ids());
+  assert.deepEqual(await find(withCard(referencing("categories", cat.id))), ids(viaCollection, overridden));
   assert.equal(referencing("error_types", cat.id), "");
   assert.throws(() => usingTemplate('x" || id != "'), /Ungültige ID/);
 
-  for (const r of [own, viaSeries, overridden, plain, bare, stale.data]) assert.equal((await del("releases", r.id)).status, 204);
-  for (const s of [withTpl, without]) assert.equal((await del("series", s.id)).status, 204);
+  for (const r of [own, viaCollection, overridden, plain, bare, stale.data]) assert.equal((await del("releases", r.id)).status, 204);
+  for (const s of [withTpl, without]) assert.equal((await del("collections", s.id)).status, 204);
   for (const t of [t1, t2]) assert.equal((await del("card_templates", t.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
 });
 
-test("Serie: Bandfarbe, Schriftfarbe und Bandhintergrund für die Karte", async () => {
+test("Kollektion: Bandfarbe, Schriftfarbe und Bandhintergrund für die Karte", async () => {
   const cat = await create("categories", { name: "Mainline Band" });
-  const ser = await create("series", { name: "Batman", category: cat.id, year: 2024, band_color: "#1D1D1B", text_color: "#FDCD00" });
+  const ser = await create("collections", { name: "Batman", category: cat.id, year: 2024, band_color: "#1D1D1B", text_color: "#FDCD00" });
   assert.equal(ser.band_color, "#1D1D1B");
   assert.equal(ser.text_color, "#FDCD00");
 
   // Nur #RRGGBB oder leer
-  const bad = await api("PATCH", `/api/collections/series/records/${ser.id}`, { band_color: "gelb" });
+  const bad = await api("PATCH", `/api/collections/collections/records/${ser.id}`, { band_color: "gelb" });
   assert.equal(bad.status, 400);
   assert.ok(bad.data.data.band_color);
-  const empty = await api("PATCH", `/api/collections/series/records/${ser.id}`, { text_color: "" });
+  const empty = await api("PATCH", `/api/collections/collections/records/${ser.id}`, { text_color: "" });
   assert.equal(empty.status, 200);
   assert.equal(empty.data.text_color, "");
 
   // Bandhintergrund als SVG, geschützt wie die Logos
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 495"><rect width="6" height="495" fill="#FDCD00"/></svg>');
-  const up = await multipart("PATCH", `/api/collections/series/records/${ser.id}`, {}, [["band_pattern", "batman.svg", "image/svg+xml", svg]]);
+  const up = await multipart("PATCH", `/api/collections/collections/records/${ser.id}`, {}, [["band_pattern", "batman.svg", "image/svg+xml", svg]]);
   assert.equal(up.status, 200, JSON.stringify(up.data));
   assert.match(up.data.band_pattern, /^batman_\w+\.svg$/);
-  const file = await fetch(`${BASE}/api/files/series/${ser.id}/${up.data.band_pattern}`);
+  const file = await fetch(`${BASE}/api/files/collections/${ser.id}/${up.data.band_pattern}`);
   assert.equal(file.status, 404);
 
-  assert.equal((await del("series", ser.id)).status, 204);
+  assert.equal((await del("collections", ser.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
 });

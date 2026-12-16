@@ -27,16 +27,16 @@ export interface Release {
   name: string;
   year: number;
   toy_number: string;
-  collector_no: number;
-  collector_total: number;
-  series_no: number;
-  series_total: number;
+  year_no: number;
+  year_total: number;
+  collection_no: number;
+  collection_total: number;
   status: Status;
   body_color: string;
   category: string;
-  series: string;
+  collection: string;
   expand?: {
     category?: Named;
-    series?: Named;
+    collection?: Named;
   };
 }

@@ -7,17 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CARD_TYPES, PACK_TYPES, STATUS_CHOICES, type Choice } from "@/lib/releases";
 import { formatDate } from "@/lib/items";
-import { statusList, type CollectionSearch, type FilterKey } from "@/lib/collection";
+import { statusList, type LibrarySearch, type FilterKey } from "@/lib/library";
 import type { Status } from "@/lib/pb";
 
-type Patch = Partial<Record<keyof CollectionSearch, unknown>>;
+type Patch = Partial<Record<keyof LibrarySearch, unknown>>;
 type OnChange = (patch: Patch) => void;
 
 // ---------------------------------------------------------------------------
 // Beschreibung der Filter
 // ---------------------------------------------------------------------------
 
-/** Verknüpfte Stammdaten mit Eltern (Serie → Kategorie usw.) */
+/** Verknüpfte Stammdaten mit Eltern (Kollektion → Kategorie usw.) */
 interface RelationDef {
   kind: "relation";
   key: FilterKey;
@@ -58,10 +58,10 @@ const YES_NO: Choice[] = [
 
 const MAIN: Def[] = [
   { kind: "relation", key: "kat", label: "Kategorie", collection: "categories" },
-  { kind: "relation", key: "serie", label: "Serie", collection: "series", parent: { key: "kat", field: "category" } },
+  { kind: "relation", key: "kollektion", label: "Kollektion", collection: "collections", parent: { key: "kat", field: "category" } },
   { kind: "range", label: "Jahr", from: "von", to: "bis", type: "year" },
   { kind: "status", label: "Status" },
-  { kind: "relation", key: "lizenz", label: "Lizenzgeber", collection: "licensors" },
+  { kind: "relation", key: "userie", label: "Unterserie", collection: "subseries" },
   {
     kind: "choice",
     key: "exemplare",
@@ -76,7 +76,7 @@ const MAIN: Def[] = [
 ];
 
 const MORE: Def[] = [
-  { kind: "relation", key: "userie", label: "Unterserie", collection: "subseries", parent: { key: "serie", field: "series" } },
+  { kind: "relation", key: "serie", label: "Serie", collection: "series", parent: { key: "kollektion", field: "collection" } },
   { kind: "choice", key: "packung", label: "Packungstyp", choices: PACK_TYPES },
   { kind: "choice", key: "karte", label: "Kartentyp", choices: CARD_TYPES },
   { kind: "choice", key: "rr", label: "Real Riders", choices: YES_NO },
@@ -106,34 +106,34 @@ const MORE: Def[] = [
 
 /** Kinder, die beim Wechsel des Elternfilters geprüft werden */
 const CHILDREN: Partial<Record<FilterKey, { key: FilterKey; collection: string; field: string }[]>> = {
-  kat: [{ key: "serie", collection: "series", field: "category" }],
-  serie: [{ key: "userie", collection: "subseries", field: "series" }],
+  kat: [{ key: "kollektion", collection: "collections", field: "category" }],
+  kollektion: [{ key: "serie", collection: "series", field: "collection" }],
 };
 
 const keysOf = (d: Def): FilterKey[] =>
   d.kind === "range" ? [d.from, d.to] : d.kind === "status" ? ["status"] : [d.key];
 
-const isActive = (s: CollectionSearch, d: Def) => keysOf(d).some((k) => s[k] !== undefined);
+const isActive = (s: LibrarySearch, d: Def) => keysOf(d).some((k) => s[k] !== undefined);
 
 // ---------------------------------------------------------------------------
 // Leiste
 // ---------------------------------------------------------------------------
 
-export function FilterBar({ search, onChange }: { search: CollectionSearch; onChange: OnChange }) {
+export function FilterBar({ search, onChange }: { search: LibrarySearch; onChange: OnChange }) {
   const moreActive = MORE.filter((d) => isActive(search, d)).length;
   const [showMore, setShowMore] = useState(moreActive > 0);
   const anyActive = [...MAIN, ...MORE].some((d) => isActive(search, d));
 
   // Beim Wechsel eines Elternfilters unpassende Kinder leeren
+  const collections = useOptions("collections").data;
   const series = useOptions("series").data;
-  const subseries = useOptions("subseries").data;
-  const lists: Record<string, Option[] | undefined> = { series, subseries };
+  const lists: Record<string, Option[] | undefined> = { collections, series };
 
   function change(patch: Patch) {
-    const next = { ...search, ...patch } as CollectionSearch;
+    const next = { ...search, ...patch } as LibrarySearch;
     const out: Patch = { ...patch };
-    // mehrstufig: Kategorie → Serie → Unterserie
-    for (const parent of ["kat", "serie", "lizenz"] as FilterKey[]) {
+    // mehrstufig: Kategorie → Kollektion → Serie
+    for (const parent of ["kat", "kollektion"] as FilterKey[]) {
       if (!(parent in out)) continue;
       for (const c of CHILDREN[parent] ?? []) {
         const child = next[c.key] as string | undefined;
@@ -141,9 +141,9 @@ export function FilterBar({ search, onChange }: { search: CollectionSearch; onCh
         if (child && next[parent] && rec && rec[c.field] !== next[parent]) {
           out[c.key] = undefined;
           (next as Record<string, unknown>)[c.key] = undefined;
-          if (c.key === "serie") {
-            out.userie = undefined;
-            next.userie = undefined;
+          if (c.key === "kollektion") {
+            out.serie = undefined;
+            next.serie = undefined;
           }
         }
       }
@@ -195,7 +195,7 @@ export function FilterBar({ search, onChange }: { search: CollectionSearch; onCh
 // Chip: Beschriftung + Wert, öffnet die Auswahl. Aktiv mit Entfernen-Knopf.
 // ---------------------------------------------------------------------------
 
-function Chip({ def, search, onChange }: { def: Def; search: CollectionSearch; onChange: OnChange }) {
+function Chip({ def, search, onChange }: { def: Def; search: LibrarySearch; onChange: OnChange }) {
   const [open, setOpen] = useState(false);
   const active = isActive(search, def);
   const close = () => setOpen(false);
@@ -231,7 +231,7 @@ function Chip({ def, search, onChange }: { def: Def; search: CollectionSearch; o
   );
 }
 
-function ChipValue({ def, search }: { def: Def; search: CollectionSearch }): ReactNode {
+function ChipValue({ def, search }: { def: Def; search: LibrarySearch }): ReactNode {
   switch (def.kind) {
     case "relation":
       return <RelationValue def={def} id={search[def.key] as string | undefined} />;
@@ -271,7 +271,7 @@ function ChipPanel({
   close,
 }: {
   def: Def;
-  search: CollectionSearch;
+  search: LibrarySearch;
   onChange: OnChange;
   close: () => void;
 }) {
@@ -333,7 +333,7 @@ function RelationPanel({
   close,
 }: {
   def: RelationDef;
-  search: CollectionSearch;
+  search: LibrarySearch;
   onChange: OnChange;
   close: () => void;
 }) {
@@ -351,14 +351,14 @@ function RelationPanel({
     );
   }, [data, text, parentId, def.parent, value]);
 
-  // Serie wählt die Kategorie mit, Unterserie die Serie (und deren Kategorie)
-  const series = useOptions("series").data;
+  // Kollektion wählt die Kategorie mit, Serie die Kollektion (und deren Kategorie)
+  const collections = useOptions("collections").data;
   function pick(o: Option | null) {
     const patch: Patch = { [def.key]: o?.id };
-    if (o && def.key === "serie") patch.kat = o.record.category || undefined;
-    if (o && def.key === "userie") {
-      patch.serie = o.record.series || undefined;
-      patch.kat = series?.find((s) => s.id === o.record.series)?.record.category || undefined;
+    if (o && def.key === "kollektion") patch.kat = o.record.category || undefined;
+    if (o && def.key === "serie") {
+      patch.kollektion = o.record.collection || undefined;
+      patch.kat = collections?.find((s) => s.id === o.record.collection)?.record.category || undefined;
     }
     onChange(patch);
     close();
@@ -399,7 +399,7 @@ function RelationPanel({
   );
 }
 
-function StatusPanel({ search, onChange }: { search: CollectionSearch; onChange: OnChange }) {
+function StatusPanel({ search, onChange }: { search: LibrarySearch; onChange: OnChange }) {
   const list = statusList(search);
   function toggle(s: Status) {
     const next = list.includes(s) ? list.filter((x) => x !== s) : [...list, s];
@@ -425,7 +425,7 @@ function TextPanel({
   close,
 }: {
   def: TextDef;
-  search: CollectionSearch;
+  search: LibrarySearch;
   onChange: OnChange;
   close: () => void;
 }) {
@@ -462,7 +462,7 @@ function RangePanel({
   close,
 }: {
   def: RangeDef;
-  search: CollectionSearch;
+  search: LibrarySearch;
   onChange: OnChange;
   close: () => void;
 }) {

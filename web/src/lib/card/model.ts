@@ -8,10 +8,10 @@
 export const PT_MM = 25.4 / 72;
 
 export type Fit = "contain" | "cover" | "stretch";
-export type LogoSource = "category" | "series" | "subseries" | "licensor";
+export type LogoSource = "category" | "collection" | "series" | "subseries";
 export type CardStatus = "normal" | "th" | "sth" | "chase" | "limited";
-/** Woher eine Farbe kommt: fest aus der Vorlage oder von der Serie (feste Farbe als Ersatz) */
-export type ColorSource = "fixed" | "series_band" | "series_text";
+/** Woher eine Farbe kommt: fest aus der Vorlage oder von der Kollektion (feste Farbe als Ersatz) */
+export type ColorSource = "fixed" | "collection_band" | "collection_text";
 /** Lage des Bandhintergrunds: im Rahmen wie ein Bild oder wie auf der ganzen Karte */
 export type PatternFit = Fit | "card";
 
@@ -27,7 +27,7 @@ export interface ElementBase {
    * Neigung in Grad um die Mitte des Rahmens (wie CSS skewX/skewY):
    * skewX verschiebt unten nach rechts (positiv) bzw. links, skewY senkt die
    * rechte Seite (positiv) bzw. hebt sie (negativ, z. B. −3° für die Nr. im
-   * Serienband). Der Rahmen selbst bleibt gerade.
+   * Kollektionsband). Der Rahmen selbst bleibt gerade.
    */
   skewX: number;
   skewY: number;
@@ -41,7 +41,7 @@ export const SKEW_MAX = 60;
 
 export interface TextElement extends ElementBase {
   type: "text";
-  /** darf Platzhalter wie {modellname} enthalten */
+  /** darf Platzhalter wie {modell} enthalten */
   text: string;
   font: string;
   /** pt */
@@ -73,7 +73,7 @@ export interface ImageElement extends ElementBase {
 /**
  * Größe des Logos: im Rahmen (einpassen, füllen, strecken) oder mit der Höhe
  * des Rahmens und der Breite aus dem Seitenverhältnis des Logos. Dann darf es
- * seitlich über den Rahmen (und das Serienband) hinausragen.
+ * seitlich über den Rahmen (und das Kollektionsband) hinausragen.
  */
 export type LogoSizing = "frame" | "height";
 
@@ -120,13 +120,13 @@ export interface EllipseElement extends ElementBase {
 }
 
 /**
- * Vektorform aus einem SVG-Pfad (Serienband, Reiter …). Der Pfad hat eigene
+ * Vektorform aus einem SVG-Pfad (Kollektionsband, Reiter …). Der Pfad hat eigene
  * Einheiten; der Ausschnitt pathX/pathY/pathWidth/pathHeight wird auf den
  * Rahmen gestreckt.
  */
 export interface ShapeElement extends ElementBase {
   type: "shape";
-  /** Herkunft, z. B. „Serienband 2024“ oder der Dateiname */
+  /** Herkunft, z. B. „Kollektionsband 2024“ oder der Dateiname */
   shapeName: string;
   /** SVG-Pfaddaten (d), "" = noch keine Form */
   path: string;
@@ -140,7 +140,7 @@ export interface ShapeElement extends ElementBase {
   stroke: string;
   /** mm, 0 = keine Kontur */
   strokeWidth: number;
-  /** Bandhintergrund der Serie in die Form legen */
+  /** Bandhintergrund der Kollektion in die Form legen */
   pattern: boolean;
   patternFit: PatternFit;
 }
@@ -196,15 +196,15 @@ export interface CardSpec {
 // ---------------------------------------------------------------------------
 
 export const PLACEHOLDERS = [
-  { key: "modellname", label: "Modellname", sample: "Twin Mill" },
-  { key: "serie", label: "Serie", sample: "HW Dream Garage" },
-  { key: "unterserie", label: "Unterserie", sample: "" },
-  { key: "nr_in_serie", label: "Nr. in Serie", sample: "5/10" },
-  { key: "kollektionsnr", label: "Kollektionsnr.", sample: "58/250" },
+  { key: "modell", label: "Modell", sample: "Twin Mill" },
+  { key: "kollektion", label: "Kollektion", sample: "HW Dream Garage" },
+  { key: "serie", label: "Serie", sample: "" },
+  { key: "kollektionsnr", label: "Kollektionsnr.", sample: "5/10" },
+  { key: "jahresnr", label: "Jahresnr.", sample: "58/250" },
   { key: "toy_nr", label: "Toy-Nr.", sample: "HTB62" },
   { key: "jahr", label: "Jahr", sample: "2026" },
   { key: "kategorie", label: "Kategorie", sample: "Mainline" },
-  { key: "lizenzgeber", label: "Lizenzgeber", sample: "" },
+  { key: "unterserie", label: "Unterserie", sample: "" },
   { key: "case", label: "Case", sample: "A" },
   { key: "assortment", label: "Assortment", sample: "L2593" },
   { key: "farbe", label: "Farbe", sample: "Spectraflame Purple" },
@@ -214,13 +214,13 @@ export type PlaceholderKey = (typeof PLACEHOLDERS)[number]["key"];
 
 export const LOGO_SOURCES: { value: LogoSource; label: string; placeholder: string }[] = [
   { value: "category", label: "Kategorie", placeholder: "{logo_kategorie}" },
+  { value: "collection", label: "Kollektion", placeholder: "{logo_kollektion}" },
   { value: "series", label: "Serie", placeholder: "{logo_serie}" },
   { value: "subseries", label: "Unterserie", placeholder: "{logo_unterserie}" },
-  { value: "licensor", label: "Lizenzgeber", placeholder: "{logo_lizenzgeber}" },
 ];
 
-/** Gestaltung aus der Serie: Farben als #RRGGBB, Bandhintergrund als URL ("" = keine Angabe) */
-export interface SeriesStyle {
+/** Gestaltung aus der Kollektion: Farben als #RRGGBB, Bandhintergrund als URL ("" = keine Angabe) */
+export interface CollectionStyle {
   band: string;
   text: string;
   pattern: string;
@@ -232,28 +232,28 @@ export interface CardData {
   status: CardStatus;
   logos: Partial<Record<LogoSource, string>>;
   photo: string;
-  series: SeriesStyle;
+  collection: CollectionStyle;
 }
 
 export function sampleData(status: CardStatus = "th"): CardData {
   const fields: CardData["fields"] = {};
   for (const p of PLACEHOLDERS) fields[p.key] = p.sample;
-  return { fields, status, logos: {}, photo: "", series: { band: "", text: "", pattern: "" } };
+  return { fields, status, logos: {}, photo: "", collection: { band: "", text: "", pattern: "" } };
 }
 
 export const COLOR_SOURCES: { value: ColorSource; label: string }[] = [
   { value: "fixed", label: "Fest" },
-  { value: "series_band", label: "Bandfarbe der Serie" },
-  { value: "series_text", label: "Schriftfarbe der Serie" },
+  { value: "collection_band", label: "Bandfarbe der Kollektion" },
+  { value: "collection_text", label: "Schriftfarbe der Kollektion" },
 ];
 
-/** Farbe eines Elements: von der Serie, wenn gewählt und gesetzt, sonst die feste */
-export function resolveColor(fill: string, source: ColorSource, series: SeriesStyle): string {
-  const v = source === "series_band" ? series.band : source === "series_text" ? series.text : "";
+/** Farbe eines Elements: von der Kollektion, wenn gewählt und gesetzt, sonst die feste */
+export function resolveColor(fill: string, source: ColorSource, collection: CollectionStyle): string {
+  const v = source === "collection_band" ? collection.band : source === "collection_text" ? collection.text : "";
   return v || fill;
 }
 
-/** {modellname} → Wert. Unbekannte Platzhalter bleiben stehen. */
+/** {modell} → Wert. Unbekannte Platzhalter bleiben stehen. */
 export function resolveText(text: string, fields: CardData["fields"]): string {
   return text.replace(/\{([a-z_]+)\}/g, (all, key: string) =>
     key in fields ? (fields[key as PlaceholderKey] ?? "") : all,
@@ -331,29 +331,29 @@ const TAB_OLD = "M665 119H727V166H608Z";
 const TAB_NEW = "M660.5 110.4H721.2Q727 110.4 727 116.2V150.7H614Z";
 
 /**
- * Serienband rechts (Form je Jahrgang, Farbe von der Serie) und Reiter für
- * die Kollektionsnr. oben rechts (Farbe je Jahrgang). Bänder aus
+ * Kollektionsband rechts (Form je Jahrgang, Farbe von der Kollektion) und Reiter für
+ * die Jahresnr. oben rechts (Farbe je Jahrgang). Bänder aus
  * 2021_collection.svg und 2024_collection.svg bis zur Unterkante der Short
- * Card verlängert, Reiter aus den series-number-PNGs nachgezeichnet.
+ * Card verlängert, Reiter aus den collection-number-PNGs nachgezeichnet.
  */
 export const SHAPE_PRESETS: ShapePreset[] = [
   {
     value: "band_2021",
-    label: "Serienband 2021 (breiter Kopf)",
-    name: "Serienband",
+    label: "Kollektionsband 2021 (breiter Kopf)",
+    name: "Kollektionsband",
     path: "M727 210.94V733.73H673.13L673.12 266.59L631.81 274.05L631.83 229.99Z",
     x: 631.81, y: 210.94, width: 95.19, height: 522.79,
     fill: "#FFFFFF",
-    fillSource: "series_band",
+    fillSource: "collection_band",
   },
   {
     value: "band_2024",
-    label: "Serienband 2024 (schmal)",
-    name: "Serienband",
+    label: "Kollektionsband 2024 (schmal)",
+    name: "Kollektionsband",
     path: "M727 238.69V733.73H661V244.69Z",
     x: 661, y: 238.69, width: 66, height: 495.04,
     fill: "#FFFFFF",
-    fillSource: "series_band",
+    fillSource: "collection_band",
   },
   { value: "tab_2017", label: "Reiter 2017 (orange)", name: "Reiter", path: TAB_OLD, x: 608, y: 119, width: 119, height: 47, fill: "#D55626", fillSource: "fixed" },
   { value: "tab_2018", label: "Reiter 2018–2022 (weiß)", name: "Reiter", path: TAB_OLD, x: 608, y: 119, width: 119, height: 47, fill: "#FFFFFF", fillSource: "fixed" },
@@ -613,8 +613,8 @@ export function starterDefinition(width: number, height: number, outline: CardOu
     elements: [
       newElement("logo", { name: "Logo Kategorie", source: "category", sizing: "frame", x: m, y: m, width: w * 0.55, height: 22 }),
       newElement("text", {
-        name: "Kollektionsnr.",
-        text: "{kollektionsnr}",
+        name: "Jahresnr.",
+        text: "{jahresnr}",
         x: m + w * 0.6,
         y: m,
         width: w * 0.4,
@@ -622,10 +622,10 @@ export function starterDefinition(width: number, height: number, outline: CardOu
         fontSize: 12,
         align: "right",
       }),
-      newElement("rect", { name: "Serienband", x: 0, y: m + 26, width, height: 10, fill: "#00000066" }),
+      newElement("rect", { name: "Kollektionsband", x: 0, y: m + 26, width, height: 10, fill: "#00000066" }),
       newElement("text", {
-        name: "Serie",
-        text: "{serie}",
+        name: "Kollektion",
+        text: "{kollektion}",
         x: m,
         y: m + 26,
         width: w * 0.75,
@@ -636,8 +636,8 @@ export function starterDefinition(width: number, height: number, outline: CardOu
         shrink: true,
       }),
       newElement("text", {
-        name: "Nr. in Serie",
-        text: "{nr_in_serie}",
+        name: "Kollektionsnr.",
+        text: "{kollektionsnr}",
         x: m + w * 0.75,
         y: m + 26,
         width: w * 0.25,
@@ -648,8 +648,8 @@ export function starterDefinition(width: number, height: number, outline: CardOu
       newElement("photo", { name: "Blister", x: m, y: m + 42, width: w, height: height - m - 42 - 22 }),
       newElement("flame", { name: "TH-Flamme", x: width - m - 18, y: m + 46, width: 14, height: 14 }),
       newElement("text", {
-        name: "Modellname",
-        text: "{modellname}",
+        name: "Modell",
+        text: "{modell}",
         x: m,
         y: height - m - 14,
         width: w,
@@ -671,7 +671,7 @@ const oneOf = <T extends string>(v: unknown, values: readonly T[], d: T): T =>
   values.includes(v as T) ? (v as T) : d;
 
 const FITS = ["contain", "cover", "stretch"] as const;
-const COLOR_SOURCE_VALUES = ["fixed", "series_band", "series_text"] as const;
+const COLOR_SOURCE_VALUES = ["fixed", "collection_band", "collection_text"] as const;
 
 /** Gespeichertes JSON → vollständige Definition (fehlende Werte mit Standard) */
 export function parseDefinition(raw: unknown): CardDefinition {

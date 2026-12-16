@@ -126,7 +126,7 @@ export function ElementInspector({
         </PropGrid>
         {full && (e.skewX !== 0 || e.skewY !== 0) && (
           <p className="text-[13px] text-muted-foreground">
-            Geneigt wird der Inhalt um die Mitte, der Rahmen bleibt gerade. Neigung Y −3° hebt die rechte Seite (Nr. im Serienband).
+            Geneigt wird der Inhalt um die Mitte, der Rahmen bleibt gerade. Neigung Y −3° hebt die rechte Seite (Nr. im Kollektionsband).
           </p>
         )}
       </PanelGroup>
@@ -315,7 +315,7 @@ function TextProps({
               label="Verkleinern, bis es passt (einzeilig)"
               checked={e.shrink}
               onChange={set("shrink")}
-              hint="Lange Modellnamen werden kleiner statt umzubrechen."
+              hint="Lange Modelle werden kleiner statt umzubrechen."
             />
           </div>
           <PropGrid>
@@ -333,7 +333,7 @@ const PATTERN_FITS: { value: PatternFit; label: string }[] = [
   { value: "card", label: "Wie auf der Karte (Kartenraster)" },
 ];
 
-/** Form: Vorlage oder eigenes SVG, Farbe (fest oder von der Serie), Bandhintergrund, Kontur */
+/** Form: Vorlage oder eigenes SVG, Farbe (fest oder von der Kollektion), Bandhintergrund, Kontur */
 function ShapeProps({ e, card, onChange }: { e: ShapeElement; card: { width: number; height: number }; onChange: OnChange }) {
   const input = useRef<HTMLInputElement>(null);
   const set = setter(e, onChange);
@@ -391,9 +391,9 @@ function ShapeProps({ e, card, onChange }: { e: ShapeElement; card: { width: num
         <NumberInput label="Kontur" unit="mm" value={e.strokeWidth} onChange={set("strokeWidth")} min={0} step={0.1} />
       </PropGrid>
       {e.fillSource !== "fixed" && (
-        <p className="text-[12px] text-muted-foreground">Hat die Serie keine Farbe, gilt die Ersatzfarbe. Farben der Serie: Stammdaten → Serien.</p>
+        <p className="text-[12px] text-muted-foreground">Hat die Kollektion keine Farbe, gilt die Ersatzfarbe. Farben der Kollektion: Stammdaten → Kollektionen.</p>
       )}
-      <SwitchInput label="Bandhintergrund der Serie" checked={e.pattern} onChange={set("pattern")} hint="Muster aus den Stammdaten der Serie, auf die Form zugeschnitten." />
+      <SwitchInput label="Bandhintergrund der Kollektion" checked={e.pattern} onChange={set("pattern")} hint="Muster aus den Stammdaten der Kollektion, auf die Form zugeschnitten." />
       {e.pattern && (
         <SelectInput<PatternFit> label="Bandhintergrund einpassen" value={e.patternFit} onChange={set("patternFit")} choices={PATTERN_FITS} />
       )}

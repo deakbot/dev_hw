@@ -18,24 +18,24 @@ import type { ReleaseRecord } from "@/lib/releases";
 // ---------------------------------------------------------------------------
 
 export const SORTS = [
-  { value: "jahr", label: "Jahr, neueste zuerst", sort: "-year,series_no,name" },
-  { value: "jahr_auf", label: "Jahr, älteste zuerst", sort: "year,series_no,name" },
+  { value: "jahr", label: "Jahr, neueste zuerst", sort: "-year,collection_no,name" },
+  { value: "jahr_auf", label: "Jahr, älteste zuerst", sort: "year,collection_no,name" },
   { value: "name", label: "Modell A–Z", sort: "name,-year" },
-  { value: "nr", label: "Kollektionsnr.", sort: "-year,collector_no,name" },
+  { value: "nr", label: "Jahresnr.", sort: "-year,year_no,name" },
   { value: "neu", label: "Zuletzt angelegt", sort: "-created" },
 ] as const;
 
 export type SortKey = (typeof SORTS)[number]["value"];
 
-export interface CollectionSearch {
+export interface LibrarySearch {
   q?: string;
   ansicht?: "tabelle";
   sort?: SortKey;
   // Einordnung
   kat?: string;
+  kollektion?: string;
   serie?: string;
   userie?: string;
-  lizenz?: string;
   packung?: string;
   // Release
   von?: number;
@@ -58,10 +58,10 @@ export interface CollectionSearch {
 }
 
 /** Schlüssel, die eine Filterbedingung sind (nicht Suche, Ansicht, Sortierung) */
-export type FilterKey = Exclude<keyof CollectionSearch, "q" | "ansicht" | "sort">;
+export type FilterKey = Exclude<keyof LibrarySearch, "q" | "ansicht" | "sort">;
 
 const STR_KEYS = [
-  "kat", "serie", "userie", "lizenz", "packung", "karte", "land", "errortyp",
+  "kat", "kollektion", "serie", "userie", "packung", "karte", "land", "errortyp",
 ] as const;
 const NUM_KEYS = ["von", "bis", "preis_von", "preis_bis"] as const;
 const DATE_KEYS = ["kauf_von", "kauf_bis"] as const;
@@ -75,8 +75,8 @@ const ENUMS = {
 const STATUSES: Status[] = ["normal", "th", "sth", "chase", "limited"];
 
 /** URL → geprüfte Suchparameter. Unbekanntes und Ungültiges fällt weg. */
-export function parseCollectionSearch(s: Record<string, unknown>): CollectionSearch {
-  const out: CollectionSearch = {};
+export function parseLibrarySearch(s: Record<string, unknown>): LibrarySearch {
+  const out: LibrarySearch = {};
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 
   const q = text(s.q);
@@ -109,28 +109,28 @@ export function parseCollectionSearch(s: Record<string, unknown>): CollectionSea
 }
 
 /** Leere Werte entfernen, damit die URL kurz bleibt */
-export function cleanSearch(s: CollectionSearch): CollectionSearch {
+export function cleanSearch(s: LibrarySearch): LibrarySearch {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(s)) if (v !== undefined && v !== "" && v !== null) out[k] = v;
-  return out as CollectionSearch;
+  return out as LibrarySearch;
 }
 
-export function statusList(s: CollectionSearch): Status[] {
+export function statusList(s: LibrarySearch): Status[] {
   return s.status ? (s.status.split(",") as Status[]) : [];
 }
 
 /** Anzahl gesetzter Filter (ohne Suchbegriff) */
-export function activeFilterCount(s: CollectionSearch): number {
+export function activeFilterCount(s: LibrarySearch): number {
   return Object.keys(s).filter((k) => k !== "q" && k !== "ansicht" && k !== "sort").length;
 }
 
 // Zuletzt gezeigte Sammlung, damit „Zurück zur Sammlung“ im Editor die
 // Filter behält.
-let lastSearch: CollectionSearch = {};
-export const rememberCollectionSearch = (s: CollectionSearch) => {
+let lastSearch: LibrarySearch = {};
+export const rememberLibrarySearch = (s: LibrarySearch) => {
   lastSearch = s;
 };
-export const lastCollectionSearch = (): CollectionSearch => lastSearch;
+export const lastLibrarySearch = (): LibrarySearch => lastSearch;
 
 // ---------------------------------------------------------------------------
 // Filter für PocketBase
@@ -139,7 +139,7 @@ export const lastCollectionSearch = (): CollectionSearch => lastSearch;
 /** Felder der Live-Suche */
 const SEARCH_FIELDS = [
   "name", "toy_number", "body_color", "tampo", "notes", "tags",
-  "series.name", "subseries.name", "category.name", "licensor.name",
+  "collection.name", "series.name", "category.name", "subseries.name",
 ];
 
 const STATS = "release_stats_via_release";
@@ -149,7 +149,7 @@ const ITEMS = "items_via_release";
  * Suchparameter → PocketBase-Filter für releases. Mit prefix "release." gilt
  * derselbe Filter für items (Exemplare der gefundenen Releases zählen).
  */
-export function buildFilter(s: CollectionSearch, prefix = ""): string {
+export function buildFilter(s: LibrarySearch, prefix = ""): string {
   const parts: string[] = [];
   const f = (field: string) => prefix + field;
   const add = (expr: string, params: Record<string, unknown> = {}) => parts.push(pb.filter(expr, params));
@@ -157,8 +157,8 @@ export function buildFilter(s: CollectionSearch, prefix = ""): string {
   if (s.q) add(`(${SEARCH_FIELDS.map((x) => `${f(x)} ~ {:q}`).join(" || ")})`, { q: s.q });
 
   // Einordnung und Release-Felder
-  const eq: [keyof CollectionSearch, string][] = [
-    ["kat", "category"], ["serie", "series"], ["userie", "subseries"], ["lizenz", "licensor"],
+  const eq: [keyof LibrarySearch, string][] = [
+    ["kat", "category"], ["kollektion", "collection"], ["serie", "series"], ["userie", "subseries"],
     ["packung", "pack_type"], ["karte", "card_type"],
   ];
   for (const [key, field] of eq) if (s[key]) add(`${f(field)} = {:v}`, { v: s[key] });
@@ -207,11 +207,11 @@ export type StatsRecord = RecordModel & {
 
 type Expanded = RecordModel & { name: string; logo?: string; color?: string };
 
-export type CollectionRelease = ReleaseRecord & {
+export type LibraryRelease = ReleaseRecord & {
   expand?: {
     category?: Expanded;
+    collection?: Expanded;
     series?: Expanded;
-    subseries?: Expanded;
     release_stats_via_release?: StatsRecord[];
   };
 };
@@ -219,27 +219,27 @@ export type CollectionRelease = ReleaseRecord & {
 export const PAGE_SIZE = 60;
 
 const LIST_FIELDS = [
-  "id", "collectionId", "collectionName", "name", "year", "toy_number", "collector_no", "collector_total",
-  "series_no", "series_total", "status", "card_preview", "category", "series", "subseries",
+  "id", "collectionId", "collectionName", "name", "year", "toy_number", "year_no", "year_total",
+  "collection_no", "collection_total", "status", "card_preview", "category", "collection", "series",
   "expand.category.id", "expand.category.collectionId", "expand.category.collectionName",
   "expand.category.name", "expand.category.logo", "expand.category.color",
-  "expand.series.id", "expand.series.name", "expand.subseries.id", "expand.subseries.name",
+  "expand.collection.id", "expand.collection.name", "expand.series.id", "expand.series.name",
   `expand.${STATS}`,
 ].join(",");
 
-export const sortOf = (s: CollectionSearch) => (SORTS.find((x) => x.value === s.sort) ?? SORTS[0]).sort;
+export const sortOf = (s: LibrarySearch) => (SORTS.find((x) => x.value === s.sort) ?? SORTS[0]).sort;
 
 /** Releases seitenweise (Galerie und Tabelle teilen sich den Cache) */
-export const collectionQuery = (s: CollectionSearch) => {
+export const libraryQuery = (s: LibrarySearch) => {
   const filter = buildFilter(s);
   const sort = sortOf(s);
   return infiniteQueryOptions({
-    queryKey: ["releases", "collection", filter, sort],
+    queryKey: ["releases", "library", filter, sort],
     queryFn: ({ pageParam }) =>
-      pb.collection("releases").getList<CollectionRelease>(pageParam, PAGE_SIZE, {
+      pb.collection("releases").getList<LibraryRelease>(pageParam, PAGE_SIZE, {
         filter,
         sort,
-        expand: `category,series,subseries,${STATS}`,
+        expand: `category,collection,series,${STATS}`,
         fields: LIST_FIELDS,
       }),
     initialPageParam: 1,
@@ -249,7 +249,7 @@ export const collectionQuery = (s: CollectionSearch) => {
 };
 
 /** Anzahl der Exemplare aller gefundenen Releases */
-export const collectionItemCountQuery = (s: CollectionSearch) => {
+export const libraryItemCountQuery = (s: LibrarySearch) => {
   const filter = buildFilter(s, "release.");
   return queryOptions({
     queryKey: ["releases", "itemCount", filter],
@@ -258,7 +258,7 @@ export const collectionItemCountQuery = (s: CollectionSearch) => {
   });
 };
 
-export function statsOf(r: CollectionRelease): StatsRecord | undefined {
+export function statsOf(r: LibraryRelease): StatsRecord | undefined {
   return r.expand?.release_stats_via_release?.[0];
 }
 

@@ -13,16 +13,16 @@ export type ReleaseRecord = RecordModel & {
   toy_number: string;
   assortment: string;
   case_letter: string;
-  collector_no: number;
-  collector_total: number;
-  series_no: number;
-  series_total: number;
+  year_no: number;
+  year_total: number;
+  collection_no: number;
+  collection_total: number;
   variant_no: number;
   new_casting: boolean;
   category: string;
+  collection: string;
   series: string;
   subseries: string;
-  licensor: string;
   pack_type: string;
   parent: string;
   status: Status;
@@ -105,14 +105,14 @@ export const CONTAINER_PACKS = ["2pack", "3pack", "5pack", "multipack", "team_tr
 
 const TEXT_FIELDS = [
   "name", "toy_number", "assortment", "case_letter",
-  "category", "series", "subseries", "licensor", "pack_type", "parent",
+  "category", "collection", "series", "subseries", "pack_type", "parent",
   "body_color", "tampo", "base_color", "base_material", "window", "interior",
   "country", "base_code", "scale",
   "card_type", "card_template", "notes",
 ] as const;
 
 const NUMBER_FIELDS = [
-  "year", "collector_no", "collector_total", "series_no", "series_total", "variant_no", "edition_size",
+  "year", "year_no", "year_total", "collection_no", "collection_total", "variant_no", "edition_size",
 ] as const;
 
 const BOOL_FIELDS = ["new_casting", "real_riders", "metal_metal"] as const;
@@ -137,17 +137,17 @@ export const releaseSchema = z.object({
   toy_number: text(20),
   assortment: text(40),
   case_letter: text(3),
-  collector_no: int(0, 9999),
-  collector_total: int(0, 9999),
-  series_no: int(0, 999),
-  series_total: int(0, 999),
+  year_no: int(0, 9999),
+  year_total: int(0, 9999),
+  collection_no: int(0, 999),
+  collection_total: int(0, 999),
   variant_no: int(1, 99),
   new_casting: z.boolean(),
   // B – Einordnung
   category: z.string(),
+  collection: z.string(),
   series: z.string(),
   subseries: z.string(),
-  licensor: z.string(),
   pack_type: z.string(),
   parent: z.string(),
   // C – Seltenheit

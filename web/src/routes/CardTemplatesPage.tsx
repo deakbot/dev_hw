@@ -55,7 +55,7 @@ export function CardTemplatesPage() {
     <>
       <PageHeader
         title="Card Designer"
-        sub="Vorlagen für die Blisterkarten in Originalgröße. Serien und Releases verweisen auf eine Vorlage, die Galerie zeigt die fertigen Karten."
+        sub="Vorlagen für die Blisterkarten in Originalgröße. Kollektionen und Releases verweisen auf eine Vorlage, die Galerie zeigt die fertigen Karten."
       >
         <Button
           variant="outline"
@@ -87,7 +87,7 @@ export function CardTemplatesPage() {
           <p>
             Noch keine Vorlage. Eine neue Vorlage startet mit dem Aufbau einer Mainline-Karte:
             <br />
-            Kategorie-Logo, Kollektionsnr., Serienband, Blister mit Foto, TH-Flamme und Modellname.
+            Kategorie-Logo, Jahresnr., Kollektionsband, Blister mit Foto, TH-Flamme und Modell.
           </p>
           <Button variant="outline" size="lg" onClick={() => setCreating(true)}>
             <Plus aria-hidden />

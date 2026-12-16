@@ -50,7 +50,7 @@ export interface Area {
 }
 
 /** Gruppen in der linken Leiste der Stammdaten, in dieser Reihenfolge */
-export const AREA_GROUPS = ["Einordnung", "Lizenzen", "Auswahllisten"] as const;
+export const AREA_GROUPS = ["Einordnung", "Auswahllisten"] as const;
 
 const NAME = (max: number): FieldDef => ({ name: "name", label: "Name", kind: "text", max, required: true, wide: true });
 const NOTE: FieldDef = { name: "note", label: "Notiz", kind: "textarea", wide: true };
@@ -74,10 +74,10 @@ export const AREAS: Area[] = [
     fields: [NAME(120), { name: "color", label: "Farbe", kind: "color" }, SORT, NOTE],
   },
   {
-    slug: "serien",
-    collection: "series",
-    label: "Serien",
-    singular: "Serie",
+    slug: "kollektionen",
+    collection: "collections",
+    label: "Kollektionen",
+    singular: "Kollektion",
     group: "Einordnung",
     logo: true,
     sort: "-year,name",
@@ -94,7 +94,7 @@ export const AREAS: Area[] = [
       NAME(160),
       { name: "category", label: "Kategorie", kind: "relation", collection: "categories", required: true },
       YEAR,
-      { name: "size", label: "Modelle in Serie", kind: "number", min: 0, max: 1000 },
+      { name: "size", label: "Modelle in Kollektion", kind: "number", min: 0, max: 1000 },
       { name: "card_template", label: "Kartenvorlage", kind: "relation", collection: "card_templates", wide: true },
       { name: "band_color", label: "Bandfarbe", kind: "color" },
       { name: "text_color", label: "Schriftfarbe", kind: "color" },
@@ -104,8 +104,29 @@ export const AREAS: Area[] = [
       {
         name: "band_pattern",
         label: "Bandhintergrund",
-        hint: "Muster im Serienband, PNG oder SVG, max. 5 MB. Die Vorlage schneidet es auf die Bandform zu. Ohne Farben und Muster gilt die Vorlage.",
+        hint: "Muster im Kollektionsband, PNG oder SVG, max. 5 MB. Die Vorlage schneidet es auf die Bandform zu. Ohne Farben und Muster gilt die Vorlage.",
       },
+    ],
+  },
+  {
+    slug: "serien",
+    collection: "series",
+    label: "Serien",
+    singular: "Serie",
+    group: "Einordnung",
+    logo: true,
+    sort: "-year,name",
+    expand: "collection",
+    columns: [
+      { key: "name", label: "Name", kind: "text" },
+      { key: "collection", label: "Kollektion", kind: "relation" },
+      { key: "year", label: "Jahr", kind: "mono" },
+    ],
+    fields: [
+      NAME(160),
+      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections", required: true, wide: true },
+      YEAR,
+      NOTE,
     ],
   },
   {
@@ -114,27 +135,6 @@ export const AREAS: Area[] = [
     label: "Unterserien",
     singular: "Unterserie",
     group: "Einordnung",
-    logo: true,
-    sort: "-year,name",
-    expand: "series",
-    columns: [
-      { key: "name", label: "Name", kind: "text" },
-      { key: "series", label: "Serie", kind: "relation" },
-      { key: "year", label: "Jahr", kind: "mono" },
-    ],
-    fields: [
-      NAME(160),
-      { name: "series", label: "Serie", kind: "relation", collection: "series", required: true, wide: true },
-      YEAR,
-      NOTE,
-    ],
-  },
-  {
-    slug: "lizenzgeber",
-    collection: "licensors",
-    label: "Lizenzgeber",
-    singular: "Lizenzgeber",
-    group: "Lizenzen",
     logo: true,
     sort: "sort,name",
     columns: [
@@ -169,8 +169,8 @@ export type Usage = Record<string, { total: number; by: Record<string, number> }
 const USAGE_LABEL: Record<string, [string, string]> = {
   releases: ["Release", "Releases"],
   items: ["Exemplar", "Exemplare"],
+  collections: ["Kollektion", "Kollektionen"],
   series: ["Serie", "Serien"],
-  subseries: ["Unterserie", "Unterserien"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 
@@ -183,7 +183,7 @@ export function usageText(by: Record<string, number>): string {
     .join(", ");
 }
 
-/** Anzeigename eines verknüpften Datensatzes (Serie mit Jahr) */
+/** Anzeigename eines verknüpften Datensatzes (Kollektion mit Jahr) */
 export function optionLabel(r: Record<string, unknown>): string {
   const name = String(r.name ?? "");
   return r.year ? `${name} · ${r.year}` : name;

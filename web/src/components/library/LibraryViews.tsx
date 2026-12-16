@@ -2,11 +2,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ReleaseCard } from "@/components/collection/ReleaseCard";
-import { coverUrl, fraction, statsOf, type CollectionRelease } from "@/lib/collection";
+import { ReleaseCard } from "@/components/library/ReleaseCard";
+import { coverUrl, fraction, statsOf, type LibraryRelease } from "@/lib/library";
 
 /** Markierungen unter der Karte: Chase, Limitiert, Error, Anzahl */
-function Marks({ r }: { r: CollectionRelease }) {
+function Marks({ r }: { r: LibraryRelease }) {
   const st = statsOf(r);
   const items = st?.items ?? 0;
   return (
@@ -27,7 +27,7 @@ function Marks({ r }: { r: CollectionRelease }) {
   );
 }
 
-export function Gallery({ releases, token }: { releases: CollectionRelease[]; token: string | undefined }) {
+export function Gallery({ releases, token }: { releases: LibraryRelease[]; token: string | undefined }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-5 gap-y-6">
       {releases.map((r) => (
@@ -54,7 +54,7 @@ export function Gallery({ releases, token }: { releases: CollectionRelease[]; to
   );
 }
 
-export function ReleaseTable({ releases, token }: { releases: CollectionRelease[]; token: string | undefined }) {
+export function ReleaseTable({ releases, token }: { releases: LibraryRelease[]; token: string | undefined }) {
   const navigate = useNavigate();
   return (
     <div className="overflow-x-auto border bg-card">
@@ -65,7 +65,7 @@ export function ReleaseTable({ releases, token }: { releases: CollectionRelease[
               <span className="sr-only">Foto</span>
             </TableHead>
             <TableHead className="w-[24%]">Modell</TableHead>
-            <TableHead className="w-[22%]">Serie</TableHead>
+            <TableHead className="w-[22%]">Kollektion</TableHead>
             <TableHead>Nr.</TableHead>
             <TableHead>Jahr</TableHead>
             <TableHead>Toy-Nr.</TableHead>
@@ -77,7 +77,7 @@ export function ReleaseTable({ releases, token }: { releases: CollectionRelease[
           {releases.map((r) => {
             const st = statsOf(r);
             const photo = coverUrl(st, token, "160x160");
-            const sub = r.expand?.subseries?.name;
+            const sub = r.expand?.series?.name;
             return (
               <TableRow
                 key={r.id}
@@ -101,12 +101,12 @@ export function ReleaseTable({ releases, token }: { releases: CollectionRelease[
                   </Link>
                 </th>
                 <TableCell className="text-muted-foreground">
-                  {r.expand?.series?.name ?? "–"}
+                  {r.expand?.collection?.name ?? "–"}
                   {sub && <span> · {sub}</span>}
-                  {r.series_no ? <span className="font-mono"> {fraction(r.series_no, r.series_total)}</span> : null}
+                  {r.collection_no ? <span className="font-mono"> {fraction(r.collection_no, r.collection_total)}</span> : null}
                 </TableCell>
                 <TableCell className="font-mono text-muted-foreground">
-                  {fraction(r.collector_no, r.collector_total) || "–"}
+                  {fraction(r.year_no, r.year_total) || "–"}
                 </TableCell>
                 <TableCell className="font-mono">{r.year || "–"}</TableCell>
                 <TableCell className="font-mono text-muted-foreground">{r.toy_number || "–"}</TableCell>

@@ -3,7 +3,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { RecordModel } from "pocketbase";
 import { pb } from "@/lib/pb";
-import { coverUrl, fraction, type StatsRecord } from "@/lib/collection";
+import { coverUrl, fraction, type StatsRecord } from "@/lib/library";
 import type { ReleaseRecord } from "@/lib/releases";
 import type { Usage } from "@/lib/masterdata";
 import { CARD_SIZES, parseDefinition, type CardData, type CardSpec, type LogoSource } from "@/lib/card/model";
@@ -35,7 +35,7 @@ export const templateQuery = (id: string) =>
     staleTime: 10_000,
   });
 
-/** Wer verwendet eine Vorlage (Serien, Releases) */
+/** Wer verwendet eine Vorlage (Kollektionen, Releases) */
 export const templateUsageQuery = queryOptions({
   queryKey: ["usage", "card_templates"],
   queryFn: () => pb.send<Usage>("/api/hw/usage/card_templates", {}),
@@ -63,7 +63,7 @@ type Linked = RecordModel & {
   name: string;
   logo?: string;
   card_template?: string;
-  /** nur Serien: Gestaltung auf der Karte */
+  /** nur Kollektionen: Gestaltung auf der Karte */
   band_color?: string;
   text_color?: string;
   band_pattern?: string;
@@ -73,14 +73,14 @@ export type CardRelease = ReleaseRecord & {
   card_overrides: unknown;
   expand?: {
     category?: Linked;
+    collection?: Linked;
     series?: Linked;
     subseries?: Linked;
-    licensor?: Linked;
     release_stats_via_release?: StatsRecord[];
   };
 };
 
-export const CARD_EXPAND = "category,series,subseries,licensor,release_stats_via_release";
+export const CARD_EXPAND = "category,collection,series,subseries,release_stats_via_release";
 
 export const cardReleaseQuery = (id: string) =>
   queryOptions({
@@ -89,14 +89,14 @@ export const cardReleaseQuery = (id: string) =>
     staleTime: 10_000,
   });
 
-/** Vorlage eines Releases: eigene, sonst die der Serie ("" = keine) */
+/** Vorlage eines Releases: eigene, sonst die der Kollektion ("" = keine) */
 export function templateIdOf(r: CardRelease): string {
-  return r.card_template || r.expand?.series?.card_template || "";
+  return r.card_template || r.expand?.collection?.card_template || "";
 }
 
 /** „0/5“ bei Chase ohne Nummer, sonst „5/10“ oder „5“ */
-export function seriesNumber(r: Pick<ReleaseRecord, "status" | "series_no" | "series_total">): string {
-  return r.status === "chase" && !r.series_no && r.series_total ? `0/${r.series_total}` : fraction(r.series_no, r.series_total);
+export function collectionNumber(r: Pick<ReleaseRecord, "status" | "collection_no" | "collection_total">): string {
+  return r.status === "chase" && !r.collection_no && r.collection_total ? `0/${r.collection_total}` : fraction(r.collection_no, r.collection_total);
 }
 
 /** Texte, Status, Logos und Titelfoto eines Releases */
@@ -105,21 +105,21 @@ export function cardDataOf(r: CardRelease, token: string | undefined): CardData 
   const logo = (rec?: Linked) => (rec?.logo && token ? pb.files.getURL(rec, rec.logo, { token }) : "");
   const logos: Partial<Record<LogoSource, string>> = {
     category: logo(x.category),
+    collection: logo(x.collection),
     series: logo(x.series),
     subseries: logo(x.subseries),
-    licensor: logo(x.licensor),
   };
   return {
     fields: {
-      modellname: r.name,
+      modell: r.name,
+      kollektion: x.collection?.name ?? "",
       serie: x.series?.name ?? "",
-      unterserie: x.subseries?.name ?? "",
-      nr_in_serie: seriesNumber(r),
-      kollektionsnr: fraction(r.collector_no, r.collector_total),
+      kollektionsnr: collectionNumber(r),
+      jahresnr: fraction(r.year_no, r.year_total),
       toy_nr: r.toy_number,
       jahr: r.year ? String(r.year) : "",
       kategorie: x.category?.name ?? "",
-      lizenzgeber: x.licensor?.name ?? "",
+      unterserie: x.subseries?.name ?? "",
       case: r.case_letter,
       assortment: r.assortment,
       farbe: r.body_color,
@@ -127,10 +127,10 @@ export function cardDataOf(r: CardRelease, token: string | undefined): CardData 
     status: r.status,
     logos,
     photo: coverUrl(x.release_stats_via_release?.[0], token, "1200x0"),
-    series: {
-      band: x.series?.band_color ?? "",
-      text: x.series?.text_color ?? "",
-      pattern: x.series?.band_pattern && token ? pb.files.getURL(x.series, x.series.band_pattern, { token }) : "",
+    collection: {
+      band: x.collection?.band_color ?? "",
+      text: x.collection?.text_color ?? "",
+      pattern: x.collection?.band_pattern && token ? pb.files.getURL(x.collection, x.collection.band_pattern, { token }) : "",
     },
   };
 }

@@ -171,7 +171,7 @@ export function TextAreaField<T extends FieldValues>({
   );
 }
 
-/** Zwei Zahlen mit Schrägstrich, z. B. Kollektionsnr. 58 / 250 */
+/** Zwei Zahlen mit Schrägstrich, z. B. Jahresnr. 58 / 250 */
 export function NumberPairField<T extends FieldValues>({
   control,
   name,
@@ -387,7 +387,7 @@ export function RelationField<T extends FieldValues>({
 }
 
 /**
- * Einordnung mit Logo-Kachel: Kategorie, Serie, Unterserie, Lizenzgeber.
+ * Einordnung mit Logo-Kachel: Kategorie, Kollektion, Serie, Unterserie.
  * Die Kachel führt zum Eintrag in den Stammdaten, wo das Logo gepflegt wird.
  */
 export function ClassificationField<T extends FieldValues>({

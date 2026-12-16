@@ -25,9 +25,9 @@ Entwürfe: https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31
 - Farben: Grund `#07090C`, Flächen `#0D1117` / `#131A23`, Linien `#1F2833`, Text `#E6EDF5`, gedämpft `#8A97A8`. STH Gold `#E8B931`, TH Silber `#C9CED6`, Error `#F87171`
 - Schrift: IBM Plex Sans, Beschriftungen in IBM Plex Mono (Großbuchstaben, gesperrt)
 - Abschnitte nummeriert („01 Identifikation“)
-- **Galerie zeigt die Karten aus dem Card Designer** (Hochformat, Vorlage je Serie), darunter Toy-Nr., Jahr und Markierungen (Chase, Error, Anzahl Exemplare). TH/STH erkennt man an der Flamme auf der Karte.
+- **Galerie zeigt die Karten aus dem Card Designer** (Hochformat, Vorlage je Kollektion), darunter Toy-Nr., Jahr und Markierungen (Chase, Error, Anzahl Exemplare). TH/STH erkennt man an der Flamme auf der Karte.
 - Tabelle als zweite Ansicht, umschaltbar
-- Einordnung im Release-Editor mit Logos je Kategorie, Serie, Unterserie und Lizenzgeber. Gepflegt werden die Logos zentral in den Stammdaten.
+- Einordnung im Release-Editor mit Logos je Kategorie, Kollektion, Serie und Unterserie. Gepflegt werden die Logos zentral in den Stammdaten.
 
 ## Login: nur TOTP
 - Kein Passwort. Der Code kommt aus dem integrierten Authenticator von Bitwarden (SHA-1, 30 s, 8 Stellen, bei Bedarf 6).

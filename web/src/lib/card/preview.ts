@@ -1,5 +1,5 @@
 // Card Designer: Kartenvorschau eines Releases (releases.card_preview).
-// Vorlage (eigene oder die der Serie) + Anpassungen + Daten des Releases →
+// Vorlage (eigene oder die der Kollektion) + Anpassungen + Daten des Releases →
 // WebP. Läuft im Browser, weil Konva einen Canvas braucht. Dieses Modul zieht
 // Konva und die Schriften nach sich und wird nur per import() geladen
 // (lib/cardRefresh.ts).

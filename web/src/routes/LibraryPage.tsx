@@ -5,8 +5,8 @@ import { LayoutGrid, List, Plus, Search } from "lucide-react";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFileToken } from "@/hooks/useFileToken";
 import { PageHeader } from "@/components/PageHeader";
-import { FilterBar } from "@/components/collection/FilterBar";
-import { Gallery, ReleaseTable } from "@/components/collection/CollectionViews";
+import { FilterBar } from "@/components/library/FilterBar";
+import { Gallery, ReleaseTable } from "@/components/library/LibraryViews";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,29 +16,29 @@ import {
   SORTS,
   activeFilterCount,
   cleanSearch,
-  collectionItemCountQuery,
-  collectionQuery,
-  rememberCollectionSearch,
-  type CollectionSearch,
+  libraryItemCountQuery,
+  libraryQuery,
+  rememberLibrarySearch,
+  type LibrarySearch,
   type SortKey,
-} from "@/lib/collection";
+} from "@/lib/library";
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("de-DE")} ${n === 1 ? one : many}`;
 
-export function CollectionPage() {
+export function LibraryPage() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/" });
   const { q = "" } = search;
   const token = useFileToken();
 
-  useEffect(() => rememberCollectionSearch(search), [search]);
+  useEffect(() => rememberLibrarySearch(search), [search]);
 
   /** Suchparameter ändern. Filter erzeugen einen Verlaufseintrag, die Suche nicht. */
-  function update(patch: Partial<Record<keyof CollectionSearch, unknown>>, replace = false) {
+  function update(patch: Partial<Record<keyof LibrarySearch, unknown>>, replace = false) {
     navigate({
       from: "/",
       to: "/",
-      search: (prev: CollectionSearch) => cleanSearch({ ...prev, ...patch } as CollectionSearch),
+      search: (prev: LibrarySearch) => cleanSearch({ ...prev, ...patch } as LibrarySearch),
       replace,
     });
   }
@@ -57,8 +57,8 @@ export function CollectionPage() {
     lastQ.current = q;
   }, [q, debounced]);
 
-  const list = useInfiniteQuery({ ...collectionQuery(search), placeholderData: keepPreviousData });
-  const itemCount = useQuery({ ...collectionItemCountQuery(search), placeholderData: keepPreviousData });
+  const list = useInfiniteQuery({ ...libraryQuery(search), placeholderData: keepPreviousData });
+  const itemCount = useQuery({ ...libraryItemCountQuery(search), placeholderData: keepPreviousData });
   const releases = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.totalItems;
   const filtered = !!q || activeFilterCount(search) > 0;
@@ -103,7 +103,7 @@ export function CollectionPage() {
             type="search"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Modell, Toy-Nr., Serie, Farbe …"
+            placeholder="Modell, Toy-Nr., Kollektion, Farbe …"
             aria-label="Suche"
           />
         </InputGroup>
