@@ -257,7 +257,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Card Designer, Teil 1: Vorlagen-Editor mit Export (im Browser bestätigt am 16.12.2026: Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG und PDF, Speichern, Duplizieren, Löschsperre)
 - [x] Card Designer, Teil 2: Karte je Release mit Anpassungen, `card_preview` automatisch (im Browser bestätigt am 16.12.2026: Vorschau nach dem Speichern in Editor und Galerie, Anpassungen samt Zurücksetzen, Foto auf der Karte, Erneuern nach Vorlagen- und Logo-Änderung, Platzhalter ohne Vorlage)
 - [x] Card Designer, Teil 3, Schritte 1 bis 3: Kontur der Mainline Short Card, Fangen an Elementen und Kontur, Neigung je Element (im Browser bestätigt am 16.12.2026)
-- [x] Card Designer, Teil 3, Schritt 4: Element „Form“ mit Vorlagen für Serienband und Reiter, Farben und Bandhintergrund an der Serie (Migration 6, Rendern im Headless-Browser geprüft; Bestätigung im Browser steht aus)
+- [x] Card Designer, Teil 3, Schritt 4: Element „Form“ mit Vorlagen für Serienband und Reiter, Farben und Bandhintergrund an der Serie (Migration 6, im Browser bestätigt am 16.12.2026)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -278,7 +278,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
      1. ~~Kartenkontur, Short Card 108 × 109 mm, untere Ecken abgerundet wie `blister.png`~~ (erledigt, im Browser bestätigt am 16.12.2026: Short Card 108 × 109 mm, abgerundete untere Ecken)
      2. ~~Fangen: gedrehte Elemente (umschließende Box, entschieden am 16.12.2026), Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern; Cmd/Strg setzt das Fangen aus (statt Alt, das in Konva „von der Mitte aus skalieren“ ist)~~ (erledigt, im Browser bestätigt am 16.12.2026: an anderen Elementen, Serienname bei −90° an Kanten, Eckgriff an der Aufhänger-Kante, Cmd setzt das Fangen aus)
      3. ~~Skew je Element (Nr. in Serie im Band, z. B. 3/5)~~ (erledigt, im Browser bestätigt am 16.12.2026: Neigung X/Y im Inspector)
-     4. ~~Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs~~ (umgesetzt am 16.12.2026, im Browser zu bestätigen: Form aus Vorlage einfügen, eigenes SVG, Serie mit Farben und Bandhintergrund, Vorschau nach dem Speichern der Serie)
+     4. ~~Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs~~ (erledigt, im Browser bestätigt am 16.12.2026: Form aus Vorlage einfügen, eigenes SVG, Serie mit Farben und Bandhintergrund, Vorschau nach dem Speichern der Serie)
      5. ← als Nächstes: Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
      6. Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
      7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
