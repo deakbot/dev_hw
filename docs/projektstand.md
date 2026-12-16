@@ -270,14 +270,15 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
    - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (erledigt, im Browser bestätigt)
    - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (erledigt, im Browser bestätigt)
    - **Teil 3: Mainline Short Card nach dem Vorgängerprojekt** (`firebase/`, Analyse am 16.12.2026) ← in Arbeit
-     1. ~~Kartenkontur, Short Card 108 × 109 mm~~ (erledigt)
-     2. Fangen: gedrehte Elemente, Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern
+     1. ~~Kartenkontur, Short Card 108 × 109 mm, untere Ecken abgerundet wie `blister.png`~~ (erledigt, im Browser noch nicht bestätigt)
+     2. Fangen: gedrehte Elemente, Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern ← als Nächstes. Vorschlag: gedrehte Elemente fangen mit ihrer umschließenden Box (Rückfrage an den Auftraggeber offen); Drehung rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten; Alt setzt das Fangen aus
      3. Skew je Element (Nr. in Serie im Band, z. B. 3/5)
-     4. Element „Form“ (Bandform je Jahrgang aus SVG). Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`)
+     4. Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs
      5. Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
      6. Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
      7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
-     8. Startvorlage „Mainline Short Card“ aus den alten Grafiken
+     8. Startvorlage „Mainline Short Card“ aus den alten Grafiken, mit Reiter und {kollektionsnr} oben rechts (heute liegt die Kollektionsnr. der Startvorlage im ausgeschnittenen Bereich)
+   - Erkenntnisse aus dem Vorgängerprojekt: Kap. 8a
 6. **Produktion** ← als Nächstes
    - `./deploy.sh` auf dem Host
    - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
@@ -290,6 +291,25 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
 - Kartenvorschauen entstehen im Browser (Konva braucht einen Canvas). Änderungen direkt im Admin-UI von PocketBase lösen keine neue Vorschau aus; dann im Card Designer „Alle Vorschauen erneuern“.
 - Code-Splitting: Das Haupt-Bundle liegt bei rund 990 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer wird bereits per `lazyRouteComponent` nachgeladen, die anderen Editoren könnten folgen.
+
+---
+
+## 8a. Vorgängerprojekt `firebase/` (Analyse 16.12.2026)
+
+Next.js 14 + Firebase, liegt nur lokal (`.gitignore`). Karten-Grafiken in `firebase/public/assets/card-design/`, alle im Raster 727 × 684 (= Short Card, außer wo angegeben). Die Karte war aus übereinanderliegenden Ebenen aufgebaut (`CompositePreview.tsx`, `CollectionModal.tsx`):
+
+| Ebene | Datei(en) | Übernahme |
+|---|---|---|
+| Kartenumriss | `blister.svg` (unten eckig), **`blister.png` (unten abgerundet, maßgeblich)** | `MAINLINE_SHORT_OUTLINE` (Schritt 1) |
+| Hintergrund | je Jahrgang hochgeladen, Verlauf `#0b80cc` → `#63b5ee` | Hintergrund der Vorlage |
+| Serienband rechts, senkrecht | `2021_collection.svg` (breiter Kopf, Oberkante ca. −11°), `2024_collection.svg` (schmal, ca. −5°). Weißes Polygon, eingefärbt durch Ersetzen von `fill="#fff"` | Schritt 4: Form je Jahrgang, Farbe aus der Serie |
+| Bandhintergrund je Serie | `customShapes/2024/batman*.svg` (Muster im Band; die Form ändert sich nur je Jahrgang, nicht je Serie) | Schritt 4: Bandhintergrund an der Serie |
+| Im Band | Nr. in Serie oben (`skewY`, Standard −3°), Logo (x/y/B/H/Skalierung in %), Serienname senkrecht (−90°) | Schritte 3, 5, 6 |
+| Reiter oben rechts (Kollektionsnr.) | `series-number-<jahr>.png`: 2017 orange, 2018/19/21/22 und `series-number.png` weiß (identisch), 2020 orange mit Balken nach links, 2023 blau, 2024 weiß. 2017–2022: 727 × 767 px (Reiter ca. 17,7 × 7 mm, nur ~170 dpi), 2020/23/24: 1515 × 1421 px (2023/24: X 91,3 · Y 16,4 · B 16,7 · H 6,0 mm) | Schritt 4 als Vektorform, Schritt 8 in der Startvorlage |
+| TH/STH | `th.webp`, `sth.webp` (Kreis mit Flamme, silber/gold) | evtl. statt der gezeichneten Flamme |
+| Schrift | TT Supermolot Condensed (Medium für Nummern, Bold für Namen, DemiBold Italic für den Modellnamen) | kostenpflichtig → freie, gleich aussehende Schrift (Schritt 7) |
+
+Sonst: `card-design.ai` (Ebenen Longcard, Blanko Blister, Kollektionen, Jahr/Nummer und Logo leer), `long-card.png` (Long Card 2401 × 3631), `hw-logo-*.png` (HW-Logo als Wasserzeichen), `blister.psd` (Kartenausschnitt „Tokyo 2020“, nicht relevant).
 
 ---
 
