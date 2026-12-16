@@ -200,3 +200,72 @@ test("SVG-Hilfen: Polygon, Rechteck, viewBox", () => {
   assert.deepEqual(svgSize(null, "108mm", "109mm"), { x: 0, y: 0, w: 108, h: 109 });
   assert.equal(svgSize("0 0 0 0", null, null), null);
 });
+
+// ---------------------------------------------------------------------------
+// Fangen (lib/card/snap.ts)
+// ---------------------------------------------------------------------------
+
+import { anchorAxes, anchorsX, elementBox, outlineEdges, snapAxis, snapLines } from "../src/lib/card/snap.ts";
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+const nearBox = (b, [l, t, r, u]) => {
+  near(b.left, l);
+  near(b.top, t);
+  near(b.right, r);
+  near(b.bottom, u);
+};
+
+test("Fangen: umschließende Box, Drehung um die linke obere Ecke", () => {
+  nearBox(elementBox({ x: 10, y: 20, width: 30, height: 5, rotation: 0 }), [10, 20, 40, 25]);
+  // −90°: das Element liegt senkrecht über dem Drehpunkt
+  nearBox(elementBox({ x: 10, y: 50, width: 30, height: 5, rotation: -90 }), [10, 20, 15, 50]);
+  nearBox(elementBox({ x: 10, y: 50, width: 30, height: 5, rotation: 270 }), [10, 20, 15, 50]);
+  // 90°: rechts vom Drehpunkt wird es nach links umgeklappt
+  nearBox(elementBox({ x: 10, y: 20, width: 30, height: 5, rotation: 90 }), [5, 20, 10, 50]);
+  const s = Math.SQRT1_2 * 10;
+  nearBox(elementBox({ x: 0, y: 0, width: 10, height: 10, rotation: 45 }), [-s, 0, s, 2 * s]);
+});
+
+test("Fangen: nächste Linie innerhalb der Toleranz", () => {
+  assert.deepEqual(snapAxis([10, 15, 20], [0, 54, 108], 1), null);
+  assert.deepEqual(snapAxis([53.5, 60], [0, 54, 108], 1), { delta: 0.5, line: 54 });
+  // Nächster Anker gewinnt
+  const hit = snapAxis(anchorsX({ left: 0.8, top: 0, right: 53.7, bottom: 1 }), [0, 54], 1);
+  near(hit.delta, 0.3);
+  assert.equal(hit.line, 54);
+});
+
+test("Fangen: Linien aus Karte und anderen Elementen ohne Doppelte", () => {
+  const l = snapLines(100, 50, [{ left: 0, top: 10, right: 20, bottom: 20 }], { xs: [100, 30], ys: [] });
+  assert.deepEqual(l.xs, [0, 50, 100, 10, 20, 30]);
+  assert.deepEqual(l.ys, [0, 25, 50, 10, 15, 20]);
+});
+
+test("Fangen: gerade Kanten der Kontur", () => {
+  const box = { path: "M0 0 H10 V5 L0 5 Z", x: 0, y: 0, width: 10, height: 5 };
+  const e = outlineEdges(box, 20, 10);
+  assert.deepEqual([...e.xs].sort((a, b) => a - b), [0, 20]);
+  assert.deepEqual([...e.ys].sort((a, b) => a - b), [0, 10]);
+  // Bogen mit Flags ohne Trenner, relative Befehle, Kurven zählen nicht
+  const arc = outlineEdges({ path: "M0 0a5 5 0 0110 0h10c0 5 0 5 0 10v10", x: 0, y: 0, width: 40, height: 40 }, 40, 40);
+  assert.deepEqual(arc, { xs: [20], ys: [0] });
+  // Ursprung der viewBox wird abgezogen
+  const shifted = outlineEdges({ path: "M10 10 H30", x: 10, y: 10, width: 20, height: 20 }, 40, 40);
+  assert.deepEqual(shifted, { xs: [], ys: [0] });
+
+  const m = outlineEdges(MAINLINE_SHORT_OUTLINE, 108, 109);
+  for (const x of [0, 108]) assert.ok(m.xs.some((v) => Math.abs(v - x) < 0.01), `senkrechte Kante bei ${x}`);
+  for (const y of [0, 109]) assert.ok(m.ys.some((v) => Math.abs(v - y) < 0.01), `waagerechte Kante bei ${y}`);
+  // Aufhänger: senkrechte Kanten innerhalb der Karte
+  assert.ok(m.xs.some((v) => v > 50 && v < 100));
+});
+
+test("Fangen: Griffe beim Größe-Ändern", () => {
+  assert.deepEqual(anchorAxes("bottom-right", 33), { x: true, y: true });
+  assert.deepEqual(anchorAxes("middle-right", 0), { x: true, y: false });
+  assert.deepEqual(anchorAxes("middle-right", 180), { x: true, y: false });
+  assert.deepEqual(anchorAxes("middle-right", -90), { x: false, y: true });
+  assert.deepEqual(anchorAxes("top-center", 270), { x: true, y: false });
+  assert.deepEqual(anchorAxes("top-center", 15), { x: false, y: false });
+  assert.deepEqual(anchorAxes("rotater", 0), { x: false, y: false });
+});

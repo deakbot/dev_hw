@@ -2,12 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Konva from "konva";
 import { round1, type CardData, type CardSpec, type ElementBase } from "@/lib/card/model";
 import { buildCard, type CardImages } from "@/lib/card/render";
+import { anchorAxes, anchorsX, anchorsY, elementBox, outlineEdges, snapAxis, snapLines } from "@/lib/card/snap";
 import { cn } from "@/lib/utils";
 
 const PAD = 24;
 const ACCENT = "#3D9BFF";
 /** Fangbereich in Bildschirmpixeln */
 const SNAP_PX = 6;
+const ROTATION_SNAPS = [0, 90, 180, 270];
+
+/** Cmd (Mac) bzw. Strg setzt das Fangen aus */
+const noSnap = (evt: MouseEvent | TouchEvent | undefined) => !!evt && (evt.ctrlKey || evt.metaKey);
 
 export type GeometryPatch = Partial<Pick<ElementBase, "x" | "y" | "width" | "height" | "rotation">>;
 
@@ -15,6 +20,12 @@ export type GeometryPatch = Partial<Pick<ElementBase, "x" | "y" | "width" | "hei
  * Zeichenfläche des Card Designers. Die Karte wird bei jeder Änderung neu
  * aufgebaut (wenige Dutzend Elemente). Ziehen und Transformieren melden
  * erst am Ende die neuen Werte in mm.
+ *
+ * Fangen (lib/card/snap.ts): beim Ziehen die umschließende Box des Elements,
+ * beim Größe-Ändern der gezogene Griff, jeweils an Kartenrand und -mitte,
+ * Kanten und Mitten der anderen sichtbaren Elemente und geraden Kanten der
+ * Kontur. Drehen rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten
+ * (Konva). Cmd/Strg setzt das Fangen aus.
  *
  * zoom 1 = Karte passt in die Fläche.
  */
@@ -131,39 +142,42 @@ export function CardStage({
       if (e.target.id() !== selectedId) cb.current.onSelect(e.target.id());
     });
 
-    // Fangen an Kartenrand und Mitte (nur ungedrehte Elemente)
+    // Fangen
     const guides = new Konva.Group({ listening: false });
     layer.add(guides);
+    const tol = SNAP_PX / scale;
+    const outlineLines = outline ? outlineEdges(outline, W, H) : null;
+    const linesFor = (id: string) =>
+      snapLines(
+        W,
+        H,
+        spec.definition.elements.filter((e) => e.visible && e.id !== id).map(elementBox),
+        outlineLines,
+      );
+    const showGuides = (x: number | null, y: number | null) => {
+      guides.destroyChildren();
+      if (x !== null) {
+        guides.add(new Konva.Line({ points: [ox + x * scale, 0, ox + x * scale, stage.height()], stroke: ACCENT, strokeWidth: 1, dash: [4, 4] }));
+      }
+      if (y !== null) {
+        guides.add(new Konva.Line({ points: [0, oy + y * scale, stage.width(), oy + y * scale], stroke: ACCENT, strokeWidth: 1, dash: [4, 4] }));
+      }
+    };
+
     card.on("dragmove", (e) => {
       const n = e.target;
       const el = elementOf(n.id());
-      guides.destroyChildren();
-      if (!el || el.rotation !== 0) return;
-      const tol = SNAP_PX / scale;
-      // Linke Kante, Mitte oder rechte Kante des Elements an 0, Mitte oder Ende der Karte
-      const snap = (pos: number, size: number, total: number) => {
-        let best: { pos: number; line: number; d: number } | null = null;
-        for (const line of [0, total / 2, total]) {
-          for (const anchor of [0, size / 2, size]) {
-            const d = line - (pos + anchor);
-            if (Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { pos: pos + d, line, d };
-          }
-        }
-        return best;
-      };
-      const sx = snap(n.x(), el.width, W);
-      const sy = snap(n.y(), el.height, H);
-      if (sx) {
-        n.x(sx.pos);
-        guides.add(new Konva.Line({ points: [ox + sx.line * scale, 0, ox + sx.line * scale, stage.height()], stroke: ACCENT, strokeWidth: 1, dash: [4, 4] }));
-      }
-      if (sy) {
-        n.y(sy.pos);
-        guides.add(new Konva.Line({ points: [0, oy + sy.line * scale, stage.width(), oy + sy.line * scale], stroke: ACCENT, strokeWidth: 1, dash: [4, 4] }));
-      }
+      if (!el || noSnap(e.evt)) return showGuides(null, null);
+      const lines = linesFor(el.id);
+      const b = elementBox({ ...el, x: n.x(), y: n.y() });
+      const sx = snapAxis(anchorsX(b), lines.xs, tol);
+      const sy = snapAxis(anchorsY(b), lines.ys, tol);
+      if (sx) n.x(n.x() + sx.delta);
+      if (sy) n.y(n.y() + sy.delta);
+      showGuides(sx?.line ?? null, sy?.line ?? null);
     });
     card.on("dragend", (e) => {
-      guides.destroyChildren();
+      showGuides(null, null);
       const n = e.target;
       cb.current.onChange(n.id(), { x: round1(n.x()), y: round1(n.y()) });
     });
@@ -178,7 +192,7 @@ export function CardStage({
         keepRatio: false,
         flipEnabled: false,
         ignoreStroke: true,
-        rotationSnaps: [0, 90, 180, 270],
+        rotationSnaps: ROTATION_SNAPS,
         rotationSnapTolerance: 4,
         anchorSize: 8,
         anchorCornerRadius: 0,
@@ -189,7 +203,30 @@ export function CardStage({
         rotateAnchorOffset: 24,
         boundBoxFunc: (oldBox, newBox) => (Math.abs(newBox.width) < 4 || Math.abs(newBox.height) < 4 ? oldBox : newBox),
       });
+      // Griff fangen: Kartenkoordinaten (mm) ↔ Bildschirm (Stage)
+      tr.anchorDragBoundFunc((_old, pos, evt) => {
+        const anchor = tr.getActiveAnchor() ?? "";
+        const off = noSnap(evt);
+        if (anchor.startsWith("rotater")) {
+          tr.rotationSnaps(off ? [] : ROTATION_SNAPS);
+          return pos;
+        }
+        const axes = anchorAxes(anchor, sel.rotation);
+        if (off || (!axes.x && !axes.y)) {
+          showGuides(null, null);
+          return pos;
+        }
+        const lines = linesFor(sel.id);
+        const sx = axes.x ? snapAxis([(pos.x - ox) / scale], lines.xs, tol) : null;
+        const sy = axes.y ? snapAxis([(pos.y - oy) / scale], lines.ys, tol) : null;
+        showGuides(sx?.line ?? null, sy?.line ?? null);
+        return {
+          x: sx ? ox + sx.line * scale : pos.x,
+          y: sy ? oy + sy.line * scale : pos.y,
+        };
+      });
       tr.on("transformend", () => {
+        showGuides(null, null);
         cb.current.onChange(sel.id, {
           x: round1(node.x()),
           y: round1(node.y()),

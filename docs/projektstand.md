@@ -216,7 +216,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{marke}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber, Marke). Flamme nur bei TH (silber) und STH (gold).
   - **Anpassungen je Release** (`card_overrides`): nur Abweichungen je Element-ID (`x`, `y`, `width`, `height`, `rotation`, `visible`, `text`), `diffOverrides`/`applyOverrides`. Duplizierte Vorlagen behalten die Element-IDs, damit Anpassungen beim Vorlagenwechsel passen.
   - **Renderer** (`lib/card/render.ts`): baut die Karte imperativ als Konva-Gruppe in mm. Derselbe Code für Editor, Vorschau und Export. Bilder werden vorab geladen (Cache ohne File-Token im Schlüssel), Schriften über `document.fonts.load`.
-  - **Editor:** links Ebenen (Sichtbarkeit, Sperre, Reihenfolge, Duplizieren, Löschen), Mitte Zeichenfläche (Ziehen mit Fangen an Rand und Mitte, Griffe für Größe und Drehung, Zoom), rechts Eigenschaften bzw. Vorlage und Hintergrund. Beispiel: Musterwerte mit Status-Umschalter oder ein echtes Release. Rückgängig/Wiederholen (`hooks/useHistory.ts`), Tastatur: Pfeile 0,5 mm (Umschalt 5 mm), Entf, Strg+D, Strg+Z. Rückfrage bei ungespeicherten Änderungen.
+  - **Editor:** links Ebenen (Sichtbarkeit, Sperre, Reihenfolge, Duplizieren, Löschen), Mitte Zeichenfläche (Ziehen, Griffe für Größe und Drehung, Zoom), rechts Eigenschaften bzw. Vorlage und Hintergrund. Beispiel: Musterwerte mit Status-Umschalter oder ein echtes Release. Rückgängig/Wiederholen (`hooks/useHistory.ts`), Tastatur: Pfeile 0,5 mm (Umschalt 5 mm), Entf, Strg+D, Strg+Z. Rückfrage bei ungespeicherten Änderungen.
+  - **Fangen** (`lib/card/snap.ts`, ohne Abhängigkeiten): Ziehen fängt mit der umschließenden Box des Elements (bei 0/90/180/270° genau die Kante, bei schrägen Winkeln die äußersten Ecken), Größe-Ändern mit dem gezogenen Griff (Eckgriffe immer, Seitengriffe nur bei 0/90/180/270°). Fanglinien: Kartenrand und -mitte, Kanten und Mitten der anderen sichtbaren Elemente, gerade waagerechte/senkrechte Kanten der Kontur (aus dem SVG-Pfad gelesen, Kurven zählen nicht). Fangbereich 6 Bildschirmpixel, Hilfslinien in der Akzentfarbe. Drehen rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten. **Cmd/Strg** setzt das Fangen aus (auch beim Drehen). Alt skaliert von der Mitte aus, Umschalt hält beim Eckgriff das Seitenverhältnis (beides Konva).
   - Neue Vorlage startet mit dem Aufbau einer Mainline-Karte (`starterDefinition`). Maße je Kartentyp sind Richtwerte (`CARD_SIZES`, Short Card 108 × 109 mm nachgemessen). **Duplizieren** kopiert Definition und Bilder (für den nächsten Jahrgang).
   - Bilder der Vorlage werden sofort hochgeladen (`assets+`), beim Speichern fliegen ungenutzte raus (`assets-`). Speichern erzeugt die Vorschau der Vorlage (WebP, 4 px/mm).
   - **Export** (`lib/card/export.ts`): PNG mit 300 dpi samt pHYs-Chunk (`lib/card/png.ts`), PDF mit pdf-lib, Seite exakt in mm, Karte als 300-dpi-Bild.
@@ -230,7 +231,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
     - Sammelläufe zeigen den Fortschritt als Toast („Kartenvorschauen: 3 von 12“) und laden jede Vorlage nur einmal.
   - Welche Releases betroffen sind, steht als PocketBase-Filter in `lib/card/filters.ts` (ohne Abhängigkeiten, vom E2E-Test direkt importiert). Nur Releases mit Vorlage oder alter Vorschau.
   - Gemeinsame Hooks beider Editoren: `components/card/hooks.ts` (`useCardImages`, `useCardKeys`).
-  - Tests: `web/tests/card.test.mjs` (12 Unit-Tests: Platzhalter, Einlesen, Anpassungen, `setOverride`, pHYs/CRC, Kontur und SVG-Hilfen, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
+  - Tests: `web/tests/card.test.mjs` (17 Unit-Tests: Platzhalter, Einlesen, Anpassungen, `setOverride`, pHYs/CRC, Kontur und SVG-Hilfen, Fangen, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -271,8 +272,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
    - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (erledigt, im Browser bestätigt)
    - **Teil 3: Mainline Short Card nach dem Vorgängerprojekt** (`firebase/`, Analyse am 16.12.2026) ← in Arbeit
      1. ~~Kartenkontur, Short Card 108 × 109 mm, untere Ecken abgerundet wie `blister.png`~~ (erledigt, im Browser noch nicht bestätigt)
-     2. Fangen: gedrehte Elemente, Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern ← als Nächstes. Vorschlag: gedrehte Elemente fangen mit ihrer umschließenden Box (Rückfrage an den Auftraggeber offen); Drehung rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten; Alt setzt das Fangen aus
-     3. Skew je Element (Nr. in Serie im Band, z. B. 3/5)
+     2. ~~Fangen: gedrehte Elemente (umschließende Box, entschieden am 16.12.2026), Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern; Cmd/Strg setzt das Fangen aus (statt Alt, das in Konva „von der Mitte aus skalieren“ ist)~~ (erledigt, im Browser noch nicht bestätigt)
+     3. Skew je Element (Nr. in Serie im Band, z. B. 3/5) ← als Nächstes
      4. Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs
      5. Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
      6. Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
@@ -330,6 +331,7 @@ Sonst: `card-design.ai` (Ebenen Longcard, Blanko Blister, Kollektionen, Jahr/Num
 - **View-Collections mit Relationsspalte** würden als Verweis zählen. `lib/refs.js` überspringt Views; neue Views mit Relationen sind damit kein Problem.
 - **Kein zweiter Vite-Server** auf demselben `web/node_modules`: Beide teilen sich den Cache `node_modules/.vite`, die zweite Instanz liefert eine weiße Seite. Für UI-Tests gegen eine eigene PocketBase einen eigenen Cache setzen (`--force` bzw. `cacheDir`).
 - **Konva in mm:** Die Kartengruppe wird skaliert, nicht die Stage. Der Transformer liegt unskaliert im Layer, sonst wachsen die Griffe mit dem Zoom. Nach dem Transformieren wird die Skalierung in Breite/Höhe umgerechnet und die Karte neu aufgebaut.
+- **Konva-Transformer und Tasten:** Alt = von der Mitte aus skalieren, Umschalt = Seitenverhältnis halten bzw. beim Drehen 15°-Schritte. Das ist fest eingebaut; eigene Tastenbelegungen deshalb auf Cmd/Strg legen. Fangen beim Größe-Ändern über `anchorDragBoundFunc` (Bildschirmkoordinaten der Stage, nicht mm).
 - **`deploy.sh`** läuft auf dem Host und baut nur von einem sauberen `main`-Stand. Es macht keinen `git pull`, weil der Host keinen GitHub-Schlüssel hat.
 
 ---
