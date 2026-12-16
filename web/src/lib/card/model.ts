@@ -205,9 +205,12 @@ export const CARD_SIZES: Record<string, { width: number; height: number }> = {
 // ---------------------------------------------------------------------------
 
 /**
- * Umriss der Mainline Short Card aus dem Vorgängerprojekt (blister.svg,
- * 727 × 684). Gleichmäßig auf 108 mm Breite skaliert und unten verlängert,
- * damit die Karte 108 × 109 mm misst und der Aufhänger nicht verzerrt wird.
+ * Umriss der Mainline Short Card aus dem Vorgängerprojekt: Pfad aus
+ * blister.svg (727 × 684), die abgerundeten unteren Ecken aus blister.png
+ * nachgemessen (Bézier, rechts etwas größer als links, Abweichung ≈ 1 px bei
+ * 1514 px Breite). Gleichmäßig auf 108 mm Breite skaliert und unten
+ * verlängert, damit die Karte 108 × 109 mm misst und der Aufhänger nicht
+ * verzerrt wird.
  */
 export const MAINLINE_SHORT_OUTLINE: CardOutline = {
   name: "Mainline Short Card",
@@ -215,7 +218,8 @@ export const MAINLINE_SHORT_OUTLINE: CardOutline = {
     "M.74,67.33L74.67.58c.42-.38.96-.58,1.52-.58h410.27c.59,0,1.15.23,1.57.64l13.71,13.27c.44.43.69,1.02.69,1.64" +
     "v80.59c0,.64-.27,1.26-.75,1.69l-10.29,9.29c-.42.38-.96.58-1.52.58h-88.89c-9.53,0-17.25-7.75-17.25-17.3v-7.71" +
     "c0-11.1-8.98-20.1-20.05-20.1h0c-11.52,0-20.86,9.38-20.83,20.93l.09,45.32c.02,12.35,10.01,22.34,22.33,22.34h249" +
-    "c.56,0,1.1-.21,1.52-.58l41.73-37.67c1.49-1.34,3.42-2.09,5.43-2.09h57.11c3.83,0,6.93,3.11,6.93,6.95v615.94H0V69.02" +
+    "c.56,0,1.1-.21,1.52-.58l41.73-37.67c1.49-1.34,3.42-2.09,5.43-2.09h57.11c3.83,0,6.93,3.11,6.93,6.95" +
+    "v579.36c0,24.14,-12.9,36.58,-37.93,36.58H34.09c-25.23,0,-34.09,-8.26,-34.09,-31.77V69.02" +
     "c0-.64.27-1.26.75-1.69Z",
   x: 0,
   y: 0,
