@@ -11,6 +11,7 @@ import {
   parseOverrides,
   resolveText,
   sampleData,
+  setOverride,
   starterDefinition,
   usedAssets,
 } from "../src/lib/card/model.ts";
@@ -135,4 +136,26 @@ test("PNG mit 300 dpi: pHYs hinter IHDR, gültige Prüfsumme, Bild unverändert"
   assert.equal(again.filter((c) => c.type === "pHYs").length, 1);
   assert.equal(again[1].data.readUInt32BE(0), 2835);
   assert.throws(() => withDpi(new Uint8Array([1, 2, 3]), 300));
+});
+
+test("Anpassung setzen: Abweichung bleibt, Rückkehr zur Vorlage entfernt sie", async () => {
+  const { setOverride } = await import("../src/lib/card/model.ts");
+  const def = parseDefinition({
+    elements: [
+      { id: "t", type: "text", text: "{modellname}", x: 5, y: 5 },
+      { id: "r", type: "rect", x: 0, y: 0 },
+    ],
+  });
+  let ov = setOverride(def, {}, "t", { x: 7, text: "Eigener Text" });
+  assert.deepEqual(ov, { t: { x: 7, text: "Eigener Text" } });
+  ov = setOverride(def, ov, "r", { visible: false, text: "ignoriert" });
+  assert.deepEqual(ov.r, { visible: false });
+  // zurück auf den Wert der Vorlage → nur noch der Text weicht ab
+  ov = setOverride(def, ov, "t", { x: 5 });
+  assert.deepEqual(ov.t, { text: "Eigener Text" });
+  ov = setOverride(def, ov, "t", { text: "{modellname}" });
+  assert.equal("t" in ov, false);
+  // Anpassungen für Elemente einer anderen Vorlage bleiben stehen
+  const kept = setOverride(def, { fremd: { x: 1 } }, "r", { y: 3 });
+  assert.deepEqual(kept, { fremd: { x: 1 }, r: { y: 3 } });
 });

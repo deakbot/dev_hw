@@ -1,6 +1,6 @@
 # HW – Projektstand und Übergabe
 
-Stand: 15.12.2026 · Repo: `github.com/deakbot/dev_hw` (privat, Branch `main`)
+Stand: 16.12.2026 · Repo: `github.com/deakbot/dev_hw` (privat, Branch `main`)
 
 Diese Datei fasst alles zusammen, was bisher entschieden, gebaut und getestet wurde, und was als Nächstes kommt. Sie ist der Einstieg für die Weiterarbeit in VS Code (Remote-SSH in den Dev-Container). Ergänzend gibt es:
 - `CLAUDE.md`: Regeln für die Arbeit am Code
@@ -219,7 +219,17 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Neue Vorlage startet mit dem Aufbau einer Mainline-Karte (`starterDefinition`). Maße je Kartentyp sind Richtwerte (`CARD_SIZES`). **Duplizieren** kopiert Definition und Bilder (für den nächsten Jahrgang).
   - Bilder der Vorlage werden sofort hochgeladen (`assets+`), beim Speichern fliegen ungenutzte raus (`assets-`). Speichern erzeugt die Vorschau der Vorlage (WebP, 4 px/mm).
   - **Export** (`lib/card/export.ts`): PNG mit 300 dpi samt pHYs-Chunk (`lib/card/png.ts`), PDF mit pdf-lib, Seite exakt in mm, Karte als 300-dpi-Bild.
-  - Tests: `web/tests/card.test.mjs` (8 Unit-Tests: Platzhalter, Einlesen, Anpassungen, pHYs/CRC, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (3 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release).
+  - **Karte je Release** (`/release/<id>/karte`, Datei `routes/ReleaseCardPage.tsx`): Vorlage (eigene, sonst die der Serie) mit den Daten des Releases. Anpassbar nur Lage, Größe, Drehung, Sichtbarkeit und Text je Element (Inspector im Modus `release`). Der Verlauf hält nur die Anpassungen, `setOverride` rechnet jede Änderung ein (gleich der Vorlage = Anpassung fällt weg). Die Vorlage kommt live aus der Abfrage, Änderungen daran erscheinen sofort. Angepasste Elemente sind in den Ebenen markiert und lassen sich einzeln oder alle zurücksetzen. Export PNG/PDF wie im Vorlagen-Editor, Rückfrage bei ungespeicherten Änderungen. Speichern schreibt `card_overrides` (leer = `null`) und erzeugt danach die Vorschau.
+  - Einstieg im Release-Editor (Abschnitt „Karte“): Klick auf die Vorschau oder „Karte gestalten“. Aktiv, sobald das **gespeicherte** Release eine Vorlage hat (eigene oder über die Serie).
+  - **Kartenvorschau automatisch** (`card_preview`, WebP mit 6 px/mm): `lib/card/preview.ts` rendert Vorlage + Anpassungen + Daten und speichert die Datei; ohne Vorlage wird eine alte Vorschau entfernt (Galerie zeigt dann den Platzhalter). Das Modul zieht Konva nach sich und wird nur per `import()` geladen. Auslöser über `lib/cardRefresh.ts` (Haupt-Bundle, Läufe nacheinander):
+    - Release gespeichert, Exemplar-Fotos geändert, Exemplar mit Fotos gelöscht → `refreshCard` still im Hintergrund, Hinweis nur bei Fehler
+    - Vorlage gespeichert → alle Releases mit dieser Vorlage (eigene oder über die Serie)
+    - Stammdaten gespeichert (Name, Logo, bei Serien die Kartenvorlage) von Kategorie, Serie, Unterserie, Lizenzgeber, Marke → alle Releases, die darauf verweisen
+    - Card Designer: „Alle Vorschauen erneuern“
+    - Sammelläufe zeigen den Fortschritt als Toast („Kartenvorschauen: 3 von 12“) und laden jede Vorlage nur einmal.
+  - Welche Releases betroffen sind, steht als PocketBase-Filter in `lib/card/filters.ts` (ohne Abhängigkeiten, vom E2E-Test direkt importiert). Nur Releases mit Vorlage oder alter Vorschau.
+  - Gemeinsame Hooks beider Editoren: `components/card/hooks.ts` (`useCardImages`, `useCardKeys`).
+  - Tests: `web/tests/card.test.mjs` (9 Unit-Tests: Platzhalter, Einlesen, Anpassungen, `setOverride`, pHYs/CRC, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -241,7 +251,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
 - [ ] Card Designer, Teil 1: Vorlagen-Editor mit Export (gebaut, Unit- und E2E-Tests grün, **noch nicht im Browser bestätigt**)
-- [ ] Card Designer, Teil 2: Karte je Release, `card_preview` automatisch
+- [ ] Card Designer, Teil 2: Karte je Release mit Anpassungen, `card_preview` automatisch (gebaut, Unit- und E2E-Tests grün, **noch nicht im Browser bestätigt**)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -257,7 +267,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 4. ~~**Sammlung**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Sammlung“)
 5. **Card Designer**
    - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (gebaut, siehe Kap. 6). **Als Nächstes im Browser testen:** Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG (Größe 1276 × 1949 px bei 108 × 165 mm) und PDF, Speichern, Duplizieren, Löschsperre
-   - Teil 2: Seite `/release/<id>/karte` mit Anpassungen (verschieben, ein-/ausblenden, Text) über `diffOverrides`; `card_preview` nach dem Speichern von Release, Exemplar-Fotos und Karte neu erzeugen; nach dem Speichern einer Vorlage die Vorschauen aller betroffenen Releases erneuern; Link „Karte gestalten“ im Release-Editor (CardPanel)
+   - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (gebaut, siehe Kap. 6). **Im Browser testen:** Release mit Vorlage speichern → Vorschau im Editor und in der Galerie; „Karte gestalten“: Element verschieben, ausblenden, Text ändern, einzeln und alle zurücksetzen, speichern; Foto zum Exemplar → Karte zeigt es; Vorlage ändern → Toast mit Fortschritt, Karten aktualisiert; Logo einer Kategorie ersetzen → Karten aktualisiert; Vorlage am Release entfernen → Platzhalter-Karte
 6. **Produktion**
    - `./deploy.sh` auf dem Host
    - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
@@ -267,6 +277,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 ### Offene Punkte
 - Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
+- Kartenvorschauen entstehen im Browser (Konva braucht einen Canvas). Änderungen direkt im Admin-UI von PocketBase lösen keine neue Vorschau aus; dann im Card Designer „Alle Vorschauen erneuern“.
 - Code-Splitting: Das Haupt-Bundle liegt bei rund 990 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer wird bereits per `lazyRouteComponent` nachgeladen, die anderen Editoren könnten folgen.
 
 ---

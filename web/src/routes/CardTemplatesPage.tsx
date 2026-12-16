@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, LayoutTemplate, Plus } from "lucide-react";
+import { Copy, LayoutTemplate, Plus, RefreshCw } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { usageText } from "@/lib/masterdata";
 import { CARD_TYPES } from "@/lib/releases";
@@ -14,6 +14,7 @@ import {
   type TemplateRecord,
 } from "@/lib/card/data";
 import { useFileToken } from "@/hooks/useFileToken";
+import { refreshCards } from "@/lib/cardRefresh";
 import { PageHeader } from "@/components/PageHeader";
 import { RelationCombobox } from "@/components/RelationCombobox";
 import { NumberInput, Prop, PropGrid, SelectInput, TextInput } from "@/components/card/controls";
@@ -31,6 +32,13 @@ export function CardTemplatesPage() {
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function refreshAll() {
+    setRefreshing(true);
+    await refreshCards(queryClient, "", { announceEmpty: true });
+    setRefreshing(false);
+  }
 
   const duplicate = useMutation({
     mutationFn: (t: TemplateRecord) => duplicateTemplate(t, `${t.name} (Kopie)`),
@@ -49,6 +57,16 @@ export function CardTemplatesPage() {
         title="Card Designer"
         sub="Vorlagen für die Blisterkarten in Originalgröße. Serien und Releases verweisen auf eine Vorlage, die Galerie zeigt die fertigen Karten."
       >
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={refreshing}
+          title="Die Karten aller Releases neu zeichnen, z. B. nach geänderten Stammdaten"
+          onClick={refreshAll}
+        >
+          <RefreshCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
+          {refreshing ? "Erneuert …" : "Alle Vorschauen erneuern"}
+        </Button>
         <Button size="lg" className="font-semibold" onClick={() => setCreating(true)}>
           <Plus aria-hidden />
           Vorlage anlegen

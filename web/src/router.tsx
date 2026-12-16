@@ -16,7 +16,7 @@ import { ReleaseEditorPage, type ReleaseSearch } from "@/routes/ReleaseEditorPag
 import { AREAS, AREA_BY_SLUG, listQuery, usageQuery } from "@/lib/masterdata";
 import { itemCountQuery, releaseQuery } from "@/lib/releases";
 import { parseCollectionSearch } from "@/lib/collection";
-import { templateQuery, templatesQuery, templateUsageQuery } from "@/lib/card/data";
+import { cardReleaseQuery, templateIdOf, templateQuery, templatesQuery, templateUsageQuery } from "@/lib/card/data";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -83,6 +83,18 @@ const releaseRoute = createRoute({
   component: ReleaseEditorPage,
 });
 
+// Karte eines Releases (Anpassungen je Element). Lädt wie der Card Designer nach.
+const releaseCardRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/release/$id/karte",
+  loader: async ({ context, params }) => {
+    const r = await context.queryClient.ensureQueryData(cardReleaseQuery(params.id)).catch(() => undefined);
+    const tid = r ? templateIdOf(r) : "";
+    if (tid) await context.queryClient.ensureQueryData(templateQuery(tid)).catch(() => undefined);
+  },
+  component: lazyRouteComponent(() => import("@/routes/ReleaseCardPage"), "ReleaseCardPage"),
+});
+
 // Card Designer: Konva, Schriften und pdf-lib werden erst hier geladen
 const cardsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -146,6 +158,7 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     collectionRoute,
     releaseRoute,
+    releaseCardRoute,
     cardsRoute,
     cardTemplateRoute,
     masterDataIndexRoute,

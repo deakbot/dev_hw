@@ -73,7 +73,7 @@ export type CardRelease = ReleaseRecord & {
   };
 };
 
-const CARD_EXPAND = "category,series,subseries,licensor,brand,release_stats_via_release";
+export const CARD_EXPAND = "category,series,subseries,licensor,brand,release_stats_via_release";
 
 export const cardReleaseQuery = (id: string) =>
   queryOptions({

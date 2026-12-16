@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClientResponseError } from "pocketbase";
@@ -47,11 +47,12 @@ import {
   uploadAsset,
   type TemplateRecord,
 } from "@/lib/card/data";
-import { loadCardImages, type CardImages } from "@/lib/card/render";
-import { ensureFonts } from "@/lib/card/fonts";
 import { cardPdf, cardPng, cardPreview, download } from "@/lib/card/export";
 import { useFileToken } from "@/hooks/useFileToken";
 import { useHistory } from "@/hooks/useHistory";
+import { refreshCards } from "@/lib/cardRefresh";
+import { usingTemplate } from "@/lib/card/filters";
+import { useCardImages, useCardKeys } from "@/components/card/hooks";
 import { CardStage, type GeometryPatch } from "@/components/card/CardStage";
 import { ELEMENT_ICON, ElementList } from "@/components/card/ElementList";
 import { AssetPicker, ElementInspector, FITS, type ElementPatch } from "@/components/card/Inspector";
@@ -180,28 +181,7 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
   const spec: CardSpec = useMemo(() => ({ width: meta.width_mm, height: meta.height_mm, definition: def }), [meta.width_mm, meta.height_mm, def]);
   const assetUrl = useMemo(() => assetUrlOf(record, token), [record, token]);
 
-  // Bilder und Schriften laden, sobald sich die verwendeten ändern
-  const [images, setImages] = useState<CardImages>({ assets: {}, logos: {} });
-  const loadKey = [
-    token ? "t" : "",
-    [...usedAssets(def)].sort().join("|"),
-    def.elements.filter((e) => e.type === "text").map((e) => `${e.font}/${e.fontWeight}/${e.italic}`).sort().join("|"),
-    JSON.stringify(data.logos),
-    data.photo,
-  ].join("#");
-  const specRef = useRef(spec);
-  specRef.current = spec;
-  useEffect(() => {
-    if (!token) return;
-    let off = false;
-    const s = specRef.current;
-    Promise.all([loadCardImages(s, data, assetUrl), ensureFonts(s.definition)]).then(([imgs]) => {
-      if (!off) setImages(imgs);
-    });
-    return () => {
-      off = true;
-    };
-  }, [loadKey]);
+  const images = useCardImages(spec, data, assetUrl, token);
 
   // --- Bearbeiten -----------------------------------------------------------
   const setDoc = history.set;
@@ -278,43 +258,15 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
     }
   }
 
-  // --- Tastatur ---------------------------------------------------------------
-  const keys = useRef({ selected, history, removeElement, duplicateElement, updateElement });
-  keys.current = { selected, history, removeElement, duplicateElement, updateElement };
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, select, [contenteditable], [role=dialog], [role=listbox], [role=menu]")) return;
-      const k = keys.current;
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) k.history.redo();
-        else k.history.undo();
-      } else if (mod && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        k.history.redo();
-      } else if (!k.selected) {
-        return;
-      } else if (mod && e.key.toLowerCase() === "d") {
-        e.preventDefault();
-        k.duplicateElement(k.selected.id);
-      } else if (e.key === "Delete" || e.key === "Backspace") {
-        e.preventDefault();
-        k.removeElement(k.selected.id);
-      } else if (e.key === "Escape") {
-        setSelectedId(null);
-      } else if (e.key.startsWith("Arrow") && !k.selected.locked) {
-        e.preventDefault();
-        const step = e.shiftKey ? 5 : 0.5;
-        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
-        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
-        k.updateElement(k.selected.id, { x: round1(k.selected.x + dx), y: round1(k.selected.y + dy) }, `${k.selected.id}.nudge`);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useCardKeys({
+    selected,
+    undo: history.undo,
+    redo: history.redo,
+    deselect: () => setSelectedId(null),
+    move: (id, x, y) => updateElement(id, { x, y }, `${id}.nudge`),
+    remove: removeElement,
+    duplicate: duplicateElement,
+  });
 
   // --- Speichern, Löschen, Export ------------------------------------------
   const leaving = useRef(false);
@@ -347,6 +299,8 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
       queryClient.invalidateQueries({ queryKey: ["card_templates"], exact: true });
       queryClient.invalidateQueries({ queryKey: ["options", "card_templates"] });
       toast.success("Vorlage gespeichert.");
+      // Karten der Releases mit dieser Vorlage neu zeichnen (läuft im Hintergrund weiter)
+      if (usage?.total) void refreshCards(queryClient, usingTemplate(next.id));
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Speichern fehlgeschlagen."),
   });

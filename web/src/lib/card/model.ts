@@ -445,3 +445,24 @@ export function diffOverrides(template: CardDefinition, edited: CardDefinition):
 
 /** auf 0,1 mm bzw. 0,1° runden */
 export const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/**
+ * Eine Änderung an einem Element in die Anpassungen einrechnen. Werte gleich
+ * der Vorlage fallen weg, ebenso ein Element ohne Abweichung. Anpassungen für
+ * Elemente, die die Vorlage nicht (mehr) hat, bleiben unberührt.
+ */
+export function setOverride(
+  template: CardDefinition,
+  ov: CardOverrides,
+  id: string,
+  patch: Partial<Record<OverrideKey, unknown>>,
+): CardOverrides {
+  const picked: Record<string, unknown> = {};
+  for (const k of OVERRIDE_KEYS) if (k in patch) picked[k] = patch[k];
+  const edited = applyOverrides(template, { ...ov, [id]: { ...ov[id], ...picked } as ElementOverride });
+  const own = diffOverrides(template, edited)[id];
+  const next = { ...ov };
+  delete next[id];
+  if (own) next[id] = own;
+  return next;
+}

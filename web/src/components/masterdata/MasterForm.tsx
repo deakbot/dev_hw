@@ -9,6 +9,8 @@ import { Trash2, Upload, X } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { usageText, type Area, type FieldDef, type MasterRecord } from "@/lib/masterdata";
 import { useFileToken } from "@/hooks/useFileToken";
+import { refreshCards } from "@/lib/cardRefresh";
+import { referencing } from "@/lib/card/filters";
 import { RelationCombobox } from "@/components/RelationCombobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,6 +111,10 @@ export function MasterForm({
       return isNew ? col.create<MasterRecord>(data) : col.update<MasterRecord>(record.id, data);
     },
     onSuccess: (rec) => {
+      // Name, Logo oder Kartenvorlage (Serie) stehen auf den Karten der Releases
+      const f = form.formState.dirtyFields as Record<string, unknown>;
+      const filter = referencing(area.collection, rec.id);
+      if (!isNew && filter && (logo !== null || f.name || f.card_template)) void refreshCards(queryClient, filter);
       // Liste sofort ergänzen, damit das Panel den neuen Eintrag findet.
       // Das Neuladen (mit expand) folgt über invalidate().
       queryClient.setQueryData<MasterRecord[]>(["md", area.collection], (old) =>

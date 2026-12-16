@@ -55,6 +55,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { refreshCard } from "@/lib/cardRefresh";
 
 type Editing = { item?: ItemRecord; no: number } | null;
 
@@ -283,6 +284,8 @@ function ItemDialog({
     },
     onSuccess: ({ failed }) => {
       invalidate();
+      // Titelfoto kann sich geändert haben → Karte neu zeichnen
+      if (photosDirty) void refreshCard(queryClient, release.id);
       if (failed.length) toast.warning(`Exemplar gespeichert, Fotos teilweise fehlgeschlagen: ${failed.join(", ")}`);
       else toast.success(isNew ? "Exemplar angelegt." : "Exemplar gespeichert.");
       onClose();
@@ -304,6 +307,8 @@ function ItemDialog({
     mutationFn: () => pb.collection("items").delete(item!.id),
     onSuccess: () => {
       invalidate();
+      // Mit dem Exemplar gehen seine Fotos, evtl. das Titelfoto der Karte
+      if (photos.length) void refreshCard(queryClient, release.id);
       toast.success("Exemplar gelöscht.");
       onClose();
     },

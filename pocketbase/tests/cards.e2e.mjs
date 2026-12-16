@@ -5,6 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startPocketBase } from "./helpers.mjs";
+import { referencing, usingTemplate, withCard } from "../../web/src/lib/card/filters.ts";
 
 let pb;
 let BASE;
@@ -136,4 +137,44 @@ test("Release: Anpassungen und Kartenvorschau speichern", async () => {
 
   assert.equal((await del("releases", rel.id)).status, 204);
   assert.equal((await del("card_templates", tpl.id)).status, 204);
+});
+
+test("Kartenvorschauen: betroffene Releases finden (Vorlage, Serie, Stammdaten)", async () => {
+  const t1 = await create("card_templates", { name: "Mainline 2024", card_type: "us_long" });
+  const t2 = await create("card_templates", { name: "Mainline 2023", card_type: "us_long" });
+  const cat = await create("categories", { name: "Mainline" });
+  const withTpl = await create("series", { name: "HW Flames", category: cat.id, card_template: t1.id });
+  const without = await create("series", { name: "HW Art Cars", category: cat.id });
+  const rel = (name, extra) => create("releases", { name, year: 2024, status: "normal", ...extra });
+  const own = await rel("Eigene Vorlage", { card_template: t1.id });
+  const viaSeries = await rel("Über die Serie", { series: withTpl.id, category: cat.id });
+  const overridden = await rel("Andere Vorlage trotz Serie", { series: withTpl.id, category: cat.id, card_template: t2.id });
+  const plain = await rel("Serie ohne Vorlage", { series: without.id, category: cat.id });
+  const bare = await rel("Ganz ohne", {});
+  // alte Vorschau ohne Vorlage → muss gefunden werden, damit sie entfernt wird
+  const stale = await multipart("POST", "/api/collections/releases/records", { name: "Alte Vorschau", year: 2024, status: "normal" }, [
+    ["card_preview", "karte.png", "image/png"],
+  ]);
+  assert.equal(stale.status, 200, JSON.stringify(stale.data));
+
+  const find = async (filter) => {
+    const r = await api("GET", `/api/collections/releases/records?perPage=200&fields=id&filter=${encodeURIComponent(filter)}`);
+    assert.equal(r.status, 200, `${filter}: ${JSON.stringify(r.data)}`);
+    return new Set(r.data.items.map((x) => x.id));
+  };
+  const ids = (...recs) => new Set(recs.map((x) => x.id));
+
+  assert.deepEqual(await find(withCard("")), ids(own, viaSeries, overridden, stale.data));
+  assert.deepEqual(await find(withCard(usingTemplate(t1.id))), ids(own, viaSeries));
+  assert.deepEqual(await find(withCard(usingTemplate(t2.id))), ids(overridden));
+  assert.deepEqual(await find(withCard(referencing("series", withTpl.id))), ids(viaSeries, overridden));
+  assert.deepEqual(await find(withCard(referencing("series", without.id))), ids());
+  assert.deepEqual(await find(withCard(referencing("categories", cat.id))), ids(viaSeries, overridden));
+  assert.equal(referencing("paint_types", cat.id), "");
+  assert.throws(() => usingTemplate('x" || id != "'), /Ungültige ID/);
+
+  for (const r of [own, viaSeries, overridden, plain, bare, stale.data]) assert.equal((await del("releases", r.id)).status, 204);
+  for (const s of [withTpl, without]) assert.equal((await del("series", s.id)).status, 204);
+  for (const t of [t1, t2]) assert.equal((await del("card_templates", t.id)).status, 204);
+  assert.equal((await del("categories", cat.id)).status, 204);
 });

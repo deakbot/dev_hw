@@ -5,7 +5,7 @@ import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ClientResponseError } from "pocketbase";
 import { toast } from "sonner";
-import { ChevronLeft, Copy, Trash2 } from "lucide-react";
+import { ChevronLeft, Copy, Palette, Trash2 } from "lucide-react";
 import { pb, type Status } from "@/lib/pb";
 import type { MasterRecord } from "@/lib/masterdata";
 import {
@@ -27,6 +27,7 @@ import { useOptions } from "@/components/RelationCombobox";
 import { ItemsPanel } from "@/components/release/ItemsPanel";
 import { useFileToken } from "@/hooks/useFileToken";
 import { lastCollectionSearch } from "@/lib/collection";
+import { refreshCard } from "@/lib/cardRefresh";
 import {
   CheckField,
   ChoiceField,
@@ -205,6 +206,8 @@ function ReleaseForm({
     onSuccess: (rec) => {
       queryClient.setQueryData(["release", rec.id], rec);
       afterChange();
+      // Kartenvorschau mit den neuen Angaben, im Hintergrund
+      void refreshCard(queryClient, rec.id);
       toast.success(isNew ? "Release angelegt." : "Gespeichert.");
       if (isNew) {
         leaving.current = true;
@@ -499,21 +502,53 @@ function CardPanel({ control, record }: { control: Control<ReleaseValues>; recor
     [cardType],
   );
   const preview = record?.card_preview;
+  // Gespeicherte Vorlage: eigene oder die der Serie. Die Kartenseite zeigt den gespeicherten Stand.
+  const savedSeries = useOptions("series").data?.find((o) => o.id === record?.series)?.record;
+  const hasTemplate = !!(record?.card_template || savedSeries?.card_template);
+  const frame =
+    "flex aspect-[2/3] w-full max-w-[240px] items-center justify-center self-center border border-dashed bg-background p-4 text-center text-[13px] text-muted-foreground";
+  const image =
+    preview && token ? (
+      <img
+        src={pb.files.getURL(record, preview, { token, thumb: "480x0" })}
+        alt={`Karte von ${record.name}`}
+        className="h-full w-full object-contain"
+      />
+    ) : null;
 
   return (
     <Section title="Karte">
       <div className="flex flex-col gap-4">
-        <div className="flex aspect-[2/3] w-full max-w-[240px] items-center justify-center self-center border border-dashed bg-background p-4 text-center text-[13px] text-muted-foreground">
-          {preview && token ? (
-            <img
-              src={pb.files.getURL(record, preview, { token, thumb: "480x0" })}
-              alt={`Karte von ${record.name}`}
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            "Noch keine Kartenvorschau. Sie entsteht im Card Designer."
-          )}
-        </div>
+        {record && hasTemplate ? (
+          <Link
+            to="/release/$id/karte"
+            params={{ id: record.id }}
+            title="Karte gestalten"
+            className={`${frame} outline-none hover:border-primary focus-visible:ring-1 focus-visible:ring-ring`}
+          >
+            {image ?? "Vorschau entsteht beim Speichern."}
+          </Link>
+        ) : (
+          <div className={frame}>
+            {image ??
+              (record
+                ? "Noch keine Karte. Unten eine Vorlage wählen und speichern, oder der Serie eine Vorlage geben."
+                : "Die Karte entsteht nach dem Anlegen aus der Vorlage.")}
+          </div>
+        )}
+        {record && (
+          <Link
+            to="/release/$id/karte"
+            params={{ id: record.id }}
+            disabled={!hasTemplate}
+            aria-disabled={!hasTemplate}
+            title={hasTemplate ? "Lage, Sichtbarkeit und Texte der Karte für dieses Release anpassen" : "Erst eine Kartenvorlage wählen und speichern."}
+            className={buttonVariants({ variant: "outline", className: hasTemplate ? "" : "pointer-events-none opacity-50" })}
+          >
+            <Palette aria-hidden />
+            Karte gestalten
+          </Link>
+        )}
         <ChoiceField control={control} name="card_type" label="Kartentyp" choices={CARD_TYPES} />
         <RelationField
           control={control}
