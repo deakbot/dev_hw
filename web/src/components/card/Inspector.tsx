@@ -5,6 +5,7 @@ import {
   ELEMENT_LABEL,
   LOGO_SOURCES,
   PLACEHOLDERS,
+  SKEW_MAX,
   type CardElement,
   type Fit,
   type TextElement,
@@ -103,7 +104,18 @@ export function ElementInspector({
               digits={0}
             />
           )}
+          {full && (
+            <>
+              <NumberInput label="Neigung X" unit="°" value={e.skewX} onChange={set("skewX")} step={1} min={-SKEW_MAX} max={SKEW_MAX} />
+              <NumberInput label="Neigung Y" unit="°" value={e.skewY} onChange={set("skewY")} step={1} min={-SKEW_MAX} max={SKEW_MAX} />
+            </>
+          )}
         </PropGrid>
+        {full && (e.skewX !== 0 || e.skewY !== 0) && (
+          <p className="text-[13px] text-muted-foreground">
+            Geneigt wird der Inhalt um die Mitte, der Rahmen bleibt gerade. Neigung Y −3° hebt die rechte Seite (Nr. im Serienband).
+          </p>
+        )}
       </PanelGroup>
 
       {e.type === "text" && <TextProps e={e} full={full} onChange={onChange} />}

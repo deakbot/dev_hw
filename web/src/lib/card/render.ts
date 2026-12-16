@@ -154,6 +154,26 @@ function buildElement(e: CardElement, data: CardData, images: CardImages, opts: 
   });
   // Unsichtbare Fläche in Größe des Rahmens: Klickfläche und Maß für den Transformer
   g.add(new Konva.Rect({ name: "frame", width: w, height: h, fill: "transparent" }));
+  if (!e.skewX && !e.skewY) return fillElement(g, e, data, images, opts);
+  // Neigung nur am Inhalt, um die Mitte des Rahmens. Der Rahmen bleibt gerade,
+  // damit Transformer und Fangen weiter mit Breite × Höhe rechnen.
+  const content = new Konva.Group({
+    x: w / 2,
+    y: h / 2,
+    offsetX: w / 2,
+    offsetY: h / 2,
+    skewX: Math.tan((e.skewX * Math.PI) / 180),
+    skewY: Math.tan((e.skewY * Math.PI) / 180),
+    listening: false,
+  });
+  if (!fillElement(content, e, data, images, opts)) return null;
+  g.add(content);
+  return g;
+}
+
+/** Inhalt eines Elements im Rahmen 0,0 – w×h in die Gruppe g. null = nichts zeichnen. */
+function fillElement<G extends Konva.Group>(g: G, e: CardElement, data: CardData, images: CardImages, opts: BuildOptions): G | null {
+  const { width: w, height: h } = e;
 
   switch (e.type) {
     case "rect":

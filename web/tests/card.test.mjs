@@ -55,6 +55,23 @@ test("Definition einlesen: Standardwerte, kaputte Einträge, doppelte IDs", () =
   assert.deepEqual(parseDefinition(null).elements, []);
 });
 
+test("Neigung: Standard 0, gespeicherte Werte bleiben, Begrenzung auf ±60°", () => {
+  const def = parseDefinition({
+    elements: [
+      { type: "text", id: "a" },
+      { type: "text", id: "b", skewY: -3, skewX: 12.5 },
+      { type: "rect", id: "c", skewX: 89, skewY: -400 },
+      { type: "logo", id: "d", skewX: "schräg" },
+    ],
+  });
+  const [a, b, c, d] = def.elements;
+  assert.deepEqual([a.skewX, a.skewY], [0, 0], "alte Vorlagen ohne Neigung");
+  assert.deepEqual([b.skewX, b.skewY], [12.5, -3]);
+  assert.deepEqual([c.skewX, c.skewY], [60, -60]);
+  assert.equal(d.skewX, 0);
+  assert.equal(newElement("text").skewY, 0);
+});
+
 test("Startvorlage ist vollständig und übersteht das Einlesen unverändert", () => {
   const def = starterDefinition(108, 165);
   assert.ok(def.elements.some((e) => e.type === "photo"));

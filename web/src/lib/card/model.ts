@@ -2,7 +2,7 @@
 // Release. Reine Logik ohne Abhängigkeiten (Tests: web/tests/card.test.mjs).
 //
 // Einheiten: Positionen und Größen in mm, Schriftgröße in pt, Drehung in Grad
-// um die linke obere Ecke. Die Reihenfolge der Elemente ist die
+// um die linke obere Ecke, Neigung in Grad um die Mitte des Rahmens. Die Reihenfolge der Elemente ist die
 // Zeichenreihenfolge (das letzte liegt oben).
 
 export const PT_MM = 25.4 / 72;
@@ -19,10 +19,21 @@ export interface ElementBase {
   width: number;
   height: number;
   rotation: number;
+  /**
+   * Neigung in Grad um die Mitte des Rahmens (wie CSS skewX/skewY):
+   * skewX verschiebt unten nach rechts (positiv) bzw. links, skewY senkt die
+   * rechte Seite (positiv) bzw. hebt sie (negativ, z. B. −3° für die Nr. im
+   * Serienband). Der Rahmen selbst bleibt gerade.
+   */
+  skewX: number;
+  skewY: number;
   opacity: number;
   visible: boolean;
   locked: boolean;
 }
+
+/** Grenze der Neigung in Grad (tan wächst gegen 90° ins Unendliche) */
+export const SKEW_MAX = 60;
 
 export interface TextElement extends ElementBase {
   type: "text";
@@ -317,6 +328,8 @@ const BASE_DEFAULTS: Omit<ElementBase, "id" | "name"> = {
   width: 40,
   height: 20,
   rotation: 0,
+  skewX: 0,
+  skewY: 0,
   opacity: 1,
   visible: true,
   locked: false,
@@ -469,6 +482,7 @@ export function parseDefinition(raw: unknown): CardDefinition {
     seen.add(id);
     out.id = id;
     out.name = str(e.name, ELEMENT_LABEL[type]);
+    for (const k of ["skewX", "skewY"]) out[k] = Math.max(-SKEW_MAX, Math.min(SKEW_MAX, out[k] as number));
     if ("fit" in out) out.fit = oneOf(out.fit, FITS, "contain");
     if (type === "logo") out.source = oneOf(out.source, LOGO_SOURCES.map((s) => s.value), "category");
     if (type === "text") {
