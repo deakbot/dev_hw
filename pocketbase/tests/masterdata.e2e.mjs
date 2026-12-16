@@ -151,9 +151,17 @@ test("Einordnung Kollektion → Serie, Unterserie: Nutzung und Löschsperre; Mar
   assert.equal(rel.brand, undefined);
   assert.equal(rel.paint_type, undefined);
 
-  // Serie gehört zu einer Kollektion; Jahresnr. 105/250 und Kollektionsnr. 3/5 am Release
+  // Serie kann zu einer Kollektion gehören, Unterserie zu Serie und/oder Kollektion;
+  // Jahresnr. 105/250 und Kollektionsnr. 3/5 am Release
   const sr = await create("series", { name: "BATMAN: Classic TV Series", collection: ser.id });
-  assert.equal((await api("POST", "/api/collections/series/records", { name: "Ohne Kollektion" })).status, 400);
+  const free = await create("series", { name: "Ohne Kollektion" });
+  assert.equal(free.collection, "");
+  const both = await create("subseries", { name: "Classic", series: sr.id, collection: ser.id });
+  assert.deepEqual([both.series, both.collection], [sr.id, ser.id]);
+  assert.deepEqual((await usage("series"))[sr.id], { total: 1, by: { subseries: 1 } });
+  assert.equal((await del("series", sr.id)).status, 400);
+  assert.equal((await del("subseries", both.id)).status, 204);
+  assert.equal((await del("series", free.id)).status, 204);
   const upd = await api("PATCH", `/api/collections/releases/records/${rel.id}`, {
     series: sr.id, year_no: 105, year_total: 250, collection_no: 3, collection_total: 5,
   });

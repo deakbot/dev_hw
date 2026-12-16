@@ -124,7 +124,7 @@ export const AREAS: Area[] = [
     ],
     fields: [
       NAME(160),
-      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections", required: true, wide: true },
+      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections", wide: true },
       YEAR,
       NOTE,
     ],
@@ -137,11 +137,20 @@ export const AREAS: Area[] = [
     group: "Einordnung",
     logo: true,
     sort: "sort,name",
+    expand: "series,collection",
     columns: [
       { key: "name", label: "Name", kind: "text" },
+      { key: "series", label: "Serie", kind: "relation" },
+      { key: "collection", label: "Kollektion", kind: "relation" },
       { key: "sort", label: "Sortierung", kind: "mono" },
     ],
-    fields: [NAME(120), SORT, NOTE],
+    fields: [
+      NAME(120),
+      { name: "series", label: "Serie", kind: "relation", collection: "series" },
+      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections" },
+      SORT,
+      NOTE,
+    ],
   },
   {
     slug: "error-typen",
@@ -171,6 +180,7 @@ const USAGE_LABEL: Record<string, [string, string]> = {
   items: ["Exemplar", "Exemplare"],
   collections: ["Kollektion", "Kollektionen"],
   series: ["Serie", "Serien"],
+  subseries: ["Unterserie", "Unterserien"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 

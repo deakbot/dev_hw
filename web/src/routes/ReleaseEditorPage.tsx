@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch, type Control } from "react-hook-form";
@@ -27,6 +27,7 @@ import { useOptions } from "@/components/RelationCombobox";
 import { ItemsPanel } from "@/components/release/ItemsPanel";
 import { useFileToken } from "@/hooks/useFileToken";
 import { lastLibrarySearch } from "@/lib/library";
+import { fits, pick, type Level, type Lists, type Selection } from "@/lib/classification";
 import { refreshCard } from "@/lib/cardRefresh";
 import {
   CheckField,
@@ -127,46 +128,37 @@ function ReleaseForm({
     withResolver: true,
   });
 
-  // --- Einordnung: Kategorie → Kollektion → Serie hängen zusammen ---------
+  // --- Einordnung: Kategorie, Kollektion, Serie, Unterserie (lib/classification.ts) ---
+  // Wählen übernimmt die Eltern des Eintrags und leert, was nicht mehr passt.
   const collections = useOptions("collections").data;
   const series = useOptions("series").data;
-  const [category, collId] = useWatch({ control, name: ["category", "collection"] });
+  const subseries = useOptions("subseries").data;
+  const lists = useMemo<Lists>(
+    () => ({ collections: collections?.map((o) => o.record), series: series?.map((o) => o.record), subseries: subseries?.map((o) => o.record) }),
+    [collections, series, subseries],
+  );
+  const [category, collId, seriesId, subseriesId] = useWatch({ control, name: ["category", "collection", "series", "subseries"] });
+  const selection = useMemo<Selection>(
+    () => ({ category, collection: collId, series: seriesId, subseries: subseriesId }),
+    [category, collId, seriesId, subseriesId],
+  );
   const set = (name: keyof ReleaseValues, value: string) =>
     setValue(name, value, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
 
-  function pickCategory(cat: string) {
-    set("category", cat);
-    const s = collections?.find((o) => o.id === getValues("collection"))?.record;
-    if (cat && s && s.category !== cat) {
-      set("collection", "");
-      set("series", "");
+  function pickLevel(level: Level | "category", id: string) {
+    const before = getValues("collection");
+    const next = pick(level, id, selection, lists);
+    for (const k of ["category", "collection", "series", "subseries"] as const) {
+      if ((next[k] ?? "") !== (getValues(k) ?? "")) set(k, next[k] ?? "");
     }
+    // Neue Kollektion: Gesamtzahl der Kollektionsnr. aus der Größe, wenn leer
+    const c = next.collection && next.collection !== before ? collections?.find((o) => o.id === next.collection)?.record : undefined;
+    if (c && !getValues("collection_total") && Number(c.size) > 0) set("collection_total", String(c.size));
   }
 
-  function pickCollection(sid: string) {
-    set("collection", sid);
-    const s = collections?.find((o) => o.id === sid)?.record;
-    if (!s) return;
-    set("category", String(s.category));
-    const sub = series?.find((o) => o.id === getValues("series"))?.record;
-    if (sub && sub.collection !== sid) set("series", "");
-    if (!getValues("collection_total") && Number(s.size) > 0) set("collection_total", String(s.size));
-  }
-
-  function pickSeries(uid: string) {
-    set("series", uid);
-    const sub = series?.find((o) => o.id === uid)?.record;
-    if (sub && sub.collection !== getValues("collection")) pickCollection(String(sub.collection));
-  }
-
-  const collectionFilter = useCallback((r: MasterRecord) => !category || r.category === category, [category]);
-  const seriesFilter = useCallback(
-    (r: MasterRecord) =>
-      collId
-        ? r.collection === collId
-        : !category || collections?.find((o) => o.id === r.collection)?.record.category === category,
-    [collId, category, collections],
-  );
+  const collectionFilter = useCallback((r: MasterRecord) => fits("collection", r, selection, lists), [selection, lists]);
+  const seriesFilter = useCallback((r: MasterRecord) => fits("series", r, selection, lists), [selection, lists]);
+  const subseriesFilter = useCallback((r: MasterRecord) => fits("subseries", r, selection, lists), [selection, lists]);
   const parentFilter = useCallback(
     (r: MasterRecord) => r.id !== record?.id && CONTAINER_PACKS.includes(String(r.pack_type)),
     [record?.id],
@@ -309,10 +301,16 @@ function ReleaseForm({
           <Section
             no="02"
             title="Einordnung"
-            hint="Kategorie → Kollektion → Serie, dazu die Unterserie. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
+            hint="Kategorie → Kollektion → Serie → Unterserie. Eine Serie kann zu einer Kollektion gehören, eine Unterserie zu einer Serie und/oder Kollektion; die Listen zeigen nur Passendes, eine Auswahl übernimmt die Eltern. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
           >
             <FieldGrid min={280}>
-              <ClassificationField control={control} name="category" label="Kategorie" collection="categories" onPick={pickCategory} />
+              <ClassificationField
+                control={control}
+                name="category"
+                label="Kategorie"
+                collection="categories"
+                onPick={(id) => pickLevel("category", id)}
+              />
               <ClassificationField
                 control={control}
                 name="collection"
@@ -320,7 +318,7 @@ function ReleaseForm({
                 collection="collections"
                 filter={collectionFilter}
                 emptyText="Keine Kollektion in dieser Kategorie."
-                onPick={pickCollection}
+                onPick={(id) => pickLevel("collection", id)}
               />
               <ClassificationField
                 control={control}
@@ -328,16 +326,19 @@ function ReleaseForm({
                 label="Serie"
                 collection="series"
                 filter={seriesFilter}
-                emptyText="Keine Serie zu dieser Kollektion."
-                onPick={pickSeries}
+                emptyText="Keine Serie zu dieser Auswahl."
+                onPick={(id) => pickLevel("series", id)}
               />
-              <ChoiceField control={control} name="pack_type" label="Packungstyp" choices={PACK_TYPES} />
               <ClassificationField
                 control={control}
                 name="subseries"
                 label="Unterserie"
                 collection="subseries"
+                filter={subseriesFilter}
+                emptyText="Keine Unterserie zu dieser Auswahl."
+                onPick={(id) => pickLevel("subseries", id)}
               />
+              <ChoiceField control={control} name="pack_type" label="Packungstyp" choices={PACK_TYPES} />
               <RelationField
                 control={control}
                 name="parent"

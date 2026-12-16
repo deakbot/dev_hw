@@ -9,6 +9,7 @@ import { CARD_TYPES, PACK_TYPES, STATUS_CHOICES, type Choice } from "@/lib/relea
 import { formatDate } from "@/lib/items";
 import { statusList, type LibrarySearch, type FilterKey } from "@/lib/library";
 import type { Status } from "@/lib/pb";
+import { fits, pick as pickIn, type Level, type Lists, type Selection } from "@/lib/classification";
 
 type Patch = Partial<Record<keyof LibrarySearch, unknown>>;
 type OnChange = (patch: Patch) => void;
@@ -17,14 +18,13 @@ type OnChange = (patch: Patch) => void;
 // Beschreibung der Filter
 // ---------------------------------------------------------------------------
 
-/** Verknüpfte Stammdaten mit Eltern (Kollektion → Kategorie usw.) */
+/** Verknüpfte Stammdaten; mit level gehört der Filter zur Einordnung (lib/classification.ts) */
 interface RelationDef {
   kind: "relation";
   key: FilterKey;
   label: string;
   collection: string;
-  /** Elternfilter und das Feld im Datensatz, das darauf zeigt */
-  parent?: { key: FilterKey; field: string };
+  level?: Level | "category";
 }
 interface ChoiceDef {
   kind: "choice";
@@ -57,11 +57,11 @@ const YES_NO: Choice[] = [
 ];
 
 const MAIN: Def[] = [
-  { kind: "relation", key: "kat", label: "Kategorie", collection: "categories" },
-  { kind: "relation", key: "kollektion", label: "Kollektion", collection: "collections", parent: { key: "kat", field: "category" } },
+  { kind: "relation", key: "kat", label: "Kategorie", collection: "categories", level: "category" },
+  { kind: "relation", key: "kollektion", label: "Kollektion", collection: "collections", level: "collection" },
   { kind: "range", label: "Jahr", from: "von", to: "bis", type: "year" },
   { kind: "status", label: "Status" },
-  { kind: "relation", key: "userie", label: "Unterserie", collection: "subseries" },
+  { kind: "relation", key: "userie", label: "Unterserie", collection: "subseries", level: "subseries" },
   {
     kind: "choice",
     key: "exemplare",
@@ -76,7 +76,7 @@ const MAIN: Def[] = [
 ];
 
 const MORE: Def[] = [
-  { kind: "relation", key: "serie", label: "Serie", collection: "series", parent: { key: "kollektion", field: "collection" } },
+  { kind: "relation", key: "serie", label: "Serie", collection: "series", level: "series" },
   { kind: "choice", key: "packung", label: "Packungstyp", choices: PACK_TYPES },
   { kind: "choice", key: "karte", label: "Kartentyp", choices: CARD_TYPES },
   { kind: "choice", key: "rr", label: "Real Riders", choices: YES_NO },
@@ -104,11 +104,26 @@ const MORE: Def[] = [
   { kind: "range", label: "Preis", from: "preis_von", to: "preis_bis", type: "price" },
 ];
 
-/** Kinder, die beim Wechsel des Elternfilters geprüft werden */
-const CHILDREN: Partial<Record<FilterKey, { key: FilterKey; collection: string; field: string }[]>> = {
-  kat: [{ key: "kollektion", collection: "collections", field: "category" }],
-  kollektion: [{ key: "serie", collection: "series", field: "collection" }],
-};
+/** Filter der Einordnung ↔ Ebene in lib/classification.ts */
+const LEVEL_KEYS = { category: "kat", collection: "kollektion", series: "serie", subseries: "userie" } as const;
+
+const selectionOf = (s: LibrarySearch): Selection => ({
+  category: s.kat,
+  collection: s.kollektion,
+  series: s.serie,
+  subseries: s.userie,
+});
+
+/** Listen der Einordnung für fits/pick (gemeinsamer Cache mit den Auswahlen) */
+function useLists(): Lists {
+  const collections = useOptions("collections").data;
+  const series = useOptions("series").data;
+  const subseries = useOptions("subseries").data;
+  return useMemo(
+    () => ({ collections: collections?.map((o) => o.record), series: series?.map((o) => o.record), subseries: subseries?.map((o) => o.record) }),
+    [collections, series, subseries],
+  );
+}
 
 const keysOf = (d: Def): FilterKey[] =>
   d.kind === "range" ? [d.from, d.to] : d.kind === "status" ? ["status"] : [d.key];
@@ -124,33 +139,6 @@ export function FilterBar({ search, onChange }: { search: LibrarySearch; onChang
   const [showMore, setShowMore] = useState(moreActive > 0);
   const anyActive = [...MAIN, ...MORE].some((d) => isActive(search, d));
 
-  // Beim Wechsel eines Elternfilters unpassende Kinder leeren
-  const collections = useOptions("collections").data;
-  const series = useOptions("series").data;
-  const lists: Record<string, Option[] | undefined> = { collections, series };
-
-  function change(patch: Patch) {
-    const next = { ...search, ...patch } as LibrarySearch;
-    const out: Patch = { ...patch };
-    // mehrstufig: Kategorie → Kollektion → Serie
-    for (const parent of ["kat", "kollektion"] as FilterKey[]) {
-      if (!(parent in out)) continue;
-      for (const c of CHILDREN[parent] ?? []) {
-        const child = next[c.key] as string | undefined;
-        const rec = lists[c.collection]?.find((o) => o.id === child)?.record;
-        if (child && next[parent] && rec && rec[c.field] !== next[parent]) {
-          out[c.key] = undefined;
-          (next as Record<string, unknown>)[c.key] = undefined;
-          if (c.key === "kollektion") {
-            out.serie = undefined;
-            next.serie = undefined;
-          }
-        }
-      }
-    }
-    onChange(out);
-  }
-
   function resetAll() {
     const patch: Patch = {};
     for (const d of [...MAIN, ...MORE]) for (const k of keysOf(d)) patch[k] = undefined;
@@ -161,7 +149,7 @@ export function FilterBar({ search, onChange }: { search: LibrarySearch; onChang
     <div className="mb-6 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {MAIN.map((d) => (
-          <Chip key={keysOf(d).join()} def={d} search={search} onChange={change} />
+          <Chip key={keysOf(d).join()} def={d} search={search} onChange={onChange} />
         ))}
         <Button
           variant="ghost"
@@ -183,7 +171,7 @@ export function FilterBar({ search, onChange }: { search: LibrarySearch; onChang
       {showMore && (
         <div className="flex flex-wrap items-center gap-2">
           {MORE.map((d) => (
-            <Chip key={keysOf(d).join()} def={d} search={search} onChange={change} />
+            <Chip key={keysOf(d).join()} def={d} search={search} onChange={onChange} />
           ))}
         </div>
       )}
@@ -340,27 +328,32 @@ function RelationPanel({
   const { data = [], isLoading } = useOptions(def.collection);
   const [text, setText] = useState("");
   const value = search[def.key] as string | undefined;
-  const parentId = def.parent ? (search[def.parent.key] as string | undefined) : undefined;
+  const lists = useLists();
+  const level = def.level;
+  const sel = useMemo(() => selectionOf(search), [search]);
 
   const shown = useMemo(() => {
     const t = text.trim().toLowerCase();
     return data.filter(
       (o) =>
-        (!parentId || !def.parent || o.record[def.parent.field] === parentId || o.id === value) &&
+        (!level || level === "category" || o.id === value || fits(level, o.record, sel, lists)) &&
         (!t || o.label.toLowerCase().includes(t)),
     );
-  }, [data, text, parentId, def.parent, value]);
+  }, [data, text, level, value, lists, sel]);
 
-  // Kollektion wählt die Kategorie mit, Serie die Kollektion (und deren Kategorie)
-  const collections = useOptions("collections").data;
+  // Einordnung: Eltern übernehmen, Unpassendes leeren (wie im Release-Editor)
   function pick(o: Option | null) {
-    const patch: Patch = { [def.key]: o?.id };
-    if (o && def.key === "kollektion") patch.kat = o.record.category || undefined;
-    if (o && def.key === "serie") {
-      patch.kollektion = o.record.collection || undefined;
-      patch.kat = collections?.find((s) => s.id === o.record.collection)?.record.category || undefined;
+    if (!level) {
+      onChange({ [def.key]: o?.id });
+    } else {
+      const next = pickIn(level, o?.id ?? "", sel, lists);
+      const patch: Patch = {};
+      for (const [lv, key] of Object.entries(LEVEL_KEYS) as [keyof Selection, FilterKey][]) {
+        const v = next[lv] || undefined;
+        if (v !== search[key]) patch[key] = v;
+      }
+      onChange(patch);
     }
-    onChange(patch);
     close();
   }
 

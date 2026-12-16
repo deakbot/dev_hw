@@ -21,6 +21,7 @@ var LABELS = {
   items: ["Exemplar", "Exemplare"],
   collections: ["Kollektion", "Kollektionen"],
   series: ["Serie", "Serien"],
+  subseries: ["Unterserie", "Unterserien"],
   card_templates: ["Kartenvorlage", "Kartenvorlagen"],
 };
 
