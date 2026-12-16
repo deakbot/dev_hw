@@ -341,7 +341,7 @@ export function CheckField<T extends FieldValues>({ control, name, label }: Omit
   );
 }
 
-/** Verknüpfung zu Stammdaten ohne Logo (Lackart, Radtyp, Kartenvorlage …) */
+/** Verknüpfung zu Stammdaten ohne Logo (Kartenvorlage, Teil von …) */
 export function RelationField<T extends FieldValues>({
   control,
   name,
@@ -387,7 +387,7 @@ export function RelationField<T extends FieldValues>({
 }
 
 /**
- * Einordnung mit Logo-Kachel: Kategorie, Serie, Unterserie, Lizenzgeber, Marke.
+ * Einordnung mit Logo-Kachel: Kategorie, Serie, Unterserie, Lizenzgeber.
  * Die Kachel führt zum Eintrag in den Stammdaten, wo das Logo gepflegt wird.
  */
 export function ClassificationField<T extends FieldValues>({

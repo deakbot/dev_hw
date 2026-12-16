@@ -170,7 +170,7 @@ test("Kartenvorschauen: betroffene Releases finden (Vorlage, Serie, Stammdaten)"
   assert.deepEqual(await find(withCard(referencing("series", withTpl.id))), ids(viaSeries, overridden));
   assert.deepEqual(await find(withCard(referencing("series", without.id))), ids());
   assert.deepEqual(await find(withCard(referencing("categories", cat.id))), ids(viaSeries, overridden));
-  assert.equal(referencing("paint_types", cat.id), "");
+  assert.equal(referencing("error_types", cat.id), "");
   assert.throws(() => usingTemplate('x" || id != "'), /Ungültige ID/);
 
   for (const r of [own, viaSeries, overridden, plain, bare, stale.data]) assert.equal((await del("releases", r.id)).status, 204);

@@ -11,7 +11,6 @@ export const CARD_SOURCES: Record<string, string> = {
   series: "series",
   subseries: "subseries",
   licensors: "licensor",
-  brands: "brand",
 };
 
 function id(v: string): string {

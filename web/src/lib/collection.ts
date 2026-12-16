@@ -1,10 +1,10 @@
 // Sammlung: Suchparameter in der URL, daraus der PocketBase-Filter, Sortierung
 // und Abfragen für Galerie und Tabelle. Filter laut docs/feldkatalog.md Kap. 7.
 //
-// Exemplar-Filter (Verpackung, Error, Error-Typ, Lagerort, Kaufdatum, Preis)
+// Exemplar-Filter (Verpackung, Error, Error-Typ, Kaufdatum, Preis)
 // laufen über die Rückverknüpfung items_via_release. Alle ?-Bedingungen darauf
-// treffen in PocketBase dasselbe Exemplar: „lose + Error + Box 1“ heißt also
-// „ein Exemplar, das lose, Error und in Box 1 ist“.
+// treffen in PocketBase dasselbe Exemplar: „lose + Error“ heißt also
+// „ein loses Error-Exemplar“.
 // Zählungen (Duplikate, ohne Error, mit/ohne Foto) kommen aus der View
 // release_stats (pocketbase/pb_migrations/1797500000_release_stats.js).
 
@@ -36,7 +36,6 @@ export interface CollectionSearch {
   serie?: string;
   userie?: string;
   lizenz?: string;
-  marke?: string;
   packung?: string;
   // Release
   von?: number;
@@ -44,8 +43,6 @@ export interface CollectionSearch {
   /** Status, kommagetrennt: "th,sth" */
   status?: string;
   karte?: string;
-  lack?: string;
-  rad?: string;
   rr?: "ja" | "nein";
   land?: string;
   // Exemplare
@@ -54,7 +51,6 @@ export interface CollectionSearch {
   error?: "ja" | "nein";
   errortyp?: string;
   foto?: "mit" | "ohne";
-  ort?: string;
   kauf_von?: string;
   kauf_bis?: string;
   preis_von?: number;
@@ -65,7 +61,7 @@ export interface CollectionSearch {
 export type FilterKey = Exclude<keyof CollectionSearch, "q" | "ansicht" | "sort">;
 
 const STR_KEYS = [
-  "kat", "serie", "userie", "lizenz", "marke", "packung", "karte", "lack", "rad", "land", "errortyp", "ort",
+  "kat", "serie", "userie", "lizenz", "packung", "karte", "land", "errortyp",
 ] as const;
 const NUM_KEYS = ["von", "bis", "preis_von", "preis_bis"] as const;
 const DATE_KEYS = ["kauf_von", "kauf_bis"] as const;
@@ -143,7 +139,7 @@ export const lastCollectionSearch = (): CollectionSearch => lastSearch;
 /** Felder der Live-Suche */
 const SEARCH_FIELDS = [
   "name", "toy_number", "body_color", "tampo", "notes", "tags",
-  "series.name", "subseries.name", "category.name", "brand.name", "licensor.name",
+  "series.name", "subseries.name", "category.name", "licensor.name",
 ];
 
 const STATS = "release_stats_via_release";
@@ -162,8 +158,8 @@ export function buildFilter(s: CollectionSearch, prefix = ""): string {
 
   // Einordnung und Release-Felder
   const eq: [keyof CollectionSearch, string][] = [
-    ["kat", "category"], ["serie", "series"], ["userie", "subseries"], ["lizenz", "licensor"], ["marke", "brand"],
-    ["packung", "pack_type"], ["karte", "card_type"], ["lack", "paint_type"], ["rad", "wheel_type"],
+    ["kat", "category"], ["serie", "series"], ["userie", "subseries"], ["lizenz", "licensor"],
+    ["packung", "pack_type"], ["karte", "card_type"],
   ];
   for (const [key, field] of eq) if (s[key]) add(`${f(field)} = {:v}`, { v: s[key] });
   if (s.von) add(`${f("year")} >= {:v}`, { v: s.von });
@@ -187,7 +183,6 @@ export function buildFilter(s: CollectionSearch, prefix = ""): string {
   if (s.verpackung === "lose") add(`${it("packaging")} ?= "loose"`);
   if (s.error === "ja") add(`${it("is_error")} ?= true`);
   if (s.errortyp) add(`${it("error_types")}.id ?= {:v}`, { v: s.errortyp });
-  if (s.ort) add(`${it("location")} ?= {:v}`, { v: s.ort });
   if (s.kauf_von) add(`${it("purchase_date")} ?>= {:v}`, { v: `${s.kauf_von} 00:00:00.000Z` });
   if (s.kauf_bis) add(`${it("purchase_date")} ?<= {:v} && ${it("purchase_date")} ?!= ""`, { v: `${s.kauf_bis} 23:59:59.999Z` });
   if (s.preis_von) add(`${it("price")} ?>= {:v}`, { v: s.preis_von });
@@ -208,7 +203,6 @@ export type StatsRecord = RecordModel & {
   photos: number;
   cover: string;
   cover_file: string;
-  locations: string;
 };
 
 type Expanded = RecordModel & { name: string; logo?: string; color?: string };
@@ -218,7 +212,6 @@ export type CollectionRelease = ReleaseRecord & {
     category?: Expanded;
     series?: Expanded;
     subseries?: Expanded;
-    brand?: Expanded;
     release_stats_via_release?: StatsRecord[];
   };
 };
@@ -227,11 +220,10 @@ export const PAGE_SIZE = 60;
 
 const LIST_FIELDS = [
   "id", "collectionId", "collectionName", "name", "year", "toy_number", "collector_no", "collector_total",
-  "series_no", "series_total", "status", "card_preview", "category", "series", "subseries", "brand",
+  "series_no", "series_total", "status", "card_preview", "category", "series", "subseries",
   "expand.category.id", "expand.category.collectionId", "expand.category.collectionName",
   "expand.category.name", "expand.category.logo", "expand.category.color",
   "expand.series.id", "expand.series.name", "expand.subseries.id", "expand.subseries.name",
-  "expand.brand.id", "expand.brand.name",
   `expand.${STATS}`,
 ].join(",");
 
@@ -247,7 +239,7 @@ export const collectionQuery = (s: CollectionSearch) => {
       pb.collection("releases").getList<CollectionRelease>(pageParam, PAGE_SIZE, {
         filter,
         sort,
-        expand: `category,series,subseries,brand,${STATS}`,
+        expand: `category,series,subseries,${STATS}`,
         fields: LIST_FIELDS,
       }),
     initialPageParam: 1,

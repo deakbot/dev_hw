@@ -19,7 +19,6 @@ export type ItemRecord = RecordModel & {
   purchase_date: string;
   price: number;
   source: string;
-  location: string;
   note: string;
 };
 
@@ -78,7 +77,6 @@ export const itemSchema = z.object({
     .trim()
     .refine((v) => v === "" || /^\d{1,7}([.,]\d{1,2})?$/.test(v), "Betrag wie 12,50 eingeben."),
   source: text(200),
-  location: z.string(),
   note: text(5000),
 });
 
@@ -97,7 +95,6 @@ export function toItemValues(r?: ItemRecord): ItemValues {
     purchase_date: r?.purchase_date ? r.purchase_date.slice(0, 10) : "",
     price: r?.price ? String(r.price).replace(".", ",") : "",
     source: r?.source ?? "",
-    location: r?.location ?? "",
     note: r?.note ?? "",
   };
 }
@@ -117,7 +114,6 @@ export function toItemPayload(v: ItemValues, releaseId: string): Record<string, 
     purchase_date: v.purchase_date ? `${v.purchase_date} 00:00:00.000Z` : "",
     price: v.price ? Number(v.price.replace(",", ".")) : 0,
     source: v.source.trim(),
-    location: v.location,
     note: v.note.trim(),
   };
 }

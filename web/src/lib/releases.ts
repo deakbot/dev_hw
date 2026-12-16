@@ -23,7 +23,6 @@ export type ReleaseRecord = RecordModel & {
   series: string;
   subseries: string;
   licensor: string;
-  brand: string;
   pack_type: string;
   parent: string;
   status: Status;
@@ -31,13 +30,11 @@ export type ReleaseRecord = RecordModel & {
   real_riders: boolean;
   metal_metal: boolean;
   body_color: string;
-  paint_type: string;
   tampo: string;
   base_color: string;
   base_material: string;
   window: string;
   interior: string;
-  wheel_type: string;
   country: string;
   base_code: string;
   scale: string;
@@ -108,9 +105,9 @@ export const CONTAINER_PACKS = ["2pack", "3pack", "5pack", "multipack", "team_tr
 
 const TEXT_FIELDS = [
   "name", "toy_number", "assortment", "case_letter",
-  "category", "series", "subseries", "licensor", "brand", "pack_type", "parent",
-  "body_color", "paint_type", "tampo", "base_color", "base_material", "window", "interior",
-  "wheel_type", "country", "base_code", "scale",
+  "category", "series", "subseries", "licensor", "pack_type", "parent",
+  "body_color", "tampo", "base_color", "base_material", "window", "interior",
+  "country", "base_code", "scale",
   "card_type", "card_template", "notes",
 ] as const;
 
@@ -151,7 +148,6 @@ export const releaseSchema = z.object({
   series: z.string(),
   subseries: z.string(),
   licensor: z.string(),
-  brand: z.string(),
   pack_type: z.string(),
   parent: z.string(),
   // C – Seltenheit
@@ -161,13 +157,11 @@ export const releaseSchema = z.object({
   metal_metal: z.boolean(),
   // D – Aussehen
   body_color: text(120),
-  paint_type: z.string(),
   tampo: text(2000),
   base_color: text(120),
   base_material: z.string(),
   window: text(120),
   interior: text(120),
-  wheel_type: z.string(),
   country: text(60),
   base_code: text(20),
   scale: z.string(),

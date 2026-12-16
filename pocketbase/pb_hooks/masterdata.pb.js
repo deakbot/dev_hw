@@ -5,7 +5,7 @@
 //
 // Das Löschen eines Stammdatensatzes, auf den noch etwas zeigt, wird mit 400
 // abgewiesen. Ohne diese Sperre würde PocketBase optionale Verweise still
-// leeren (z. B. die Lackart in allen Releases). Dasselbe gilt für Releases:
+// leeren (z. B. die Serie in allen Releases). Dasselbe gilt für Releases:
 // Löschen erst, wenn keine Exemplare und kein „Teil von“ mehr darauf zeigen.
 
 routerAdd("GET", "/api/hw/usage/{collection}", (e) => {
@@ -27,10 +27,6 @@ onRecordDelete((e) => {
   "series",
   "subseries",
   "licensors",
-  "brands",
-  "paint_types",
-  "wheel_types",
-  "storage_locations",
   "error_types",
   "card_templates",
   // Releases: Exemplare (Pflichtverweis) und „Teil von“ anderer Releases

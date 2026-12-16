@@ -23,9 +23,6 @@ const SORT: Record<string, string> = {
   series: "-year,name",
   subseries: "-year,name",
   releases: "-year,name",
-  paint_types: "sort,name",
-  wheel_types: "sort,name",
-  storage_locations: "sort,name",
   error_types: "sort,name",
 };
 

@@ -76,12 +76,11 @@ export type CardRelease = ReleaseRecord & {
     series?: Linked;
     subseries?: Linked;
     licensor?: Linked;
-    brand?: Linked;
     release_stats_via_release?: StatsRecord[];
   };
 };
 
-export const CARD_EXPAND = "category,series,subseries,licensor,brand,release_stats_via_release";
+export const CARD_EXPAND = "category,series,subseries,licensor,release_stats_via_release";
 
 export const cardReleaseQuery = (id: string) =>
   queryOptions({
@@ -109,7 +108,6 @@ export function cardDataOf(r: CardRelease, token: string | undefined): CardData 
     series: logo(x.series),
     subseries: logo(x.subseries),
     licensor: logo(x.licensor),
-    brand: logo(x.brand),
   };
   return {
     fields: {
@@ -122,7 +120,6 @@ export function cardDataOf(r: CardRelease, token: string | undefined): CardData 
       jahr: r.year ? String(r.year) : "",
       kategorie: x.category?.name ?? "",
       lizenzgeber: x.licensor?.name ?? "",
-      marke: x.brand?.name ?? "",
       case: r.case_letter,
       assortment: r.assortment,
       farbe: r.body_color,

@@ -8,7 +8,7 @@
 export const PT_MM = 25.4 / 72;
 
 export type Fit = "contain" | "cover" | "stretch";
-export type LogoSource = "category" | "series" | "subseries" | "licensor" | "brand";
+export type LogoSource = "category" | "series" | "subseries" | "licensor";
 export type CardStatus = "normal" | "th" | "sth" | "chase" | "limited";
 /** Woher eine Farbe kommt: fest aus der Vorlage oder von der Serie (feste Farbe als Ersatz) */
 export type ColorSource = "fixed" | "series_band" | "series_text";
@@ -205,7 +205,6 @@ export const PLACEHOLDERS = [
   { key: "jahr", label: "Jahr", sample: "2026" },
   { key: "kategorie", label: "Kategorie", sample: "Mainline" },
   { key: "lizenzgeber", label: "Lizenzgeber", sample: "" },
-  { key: "marke", label: "Marke", sample: "" },
   { key: "case", label: "Case", sample: "A" },
   { key: "assortment", label: "Assortment", sample: "L2593" },
   { key: "farbe", label: "Farbe", sample: "Spectraflame Purple" },
@@ -218,7 +217,6 @@ export const LOGO_SOURCES: { value: LogoSource; label: string; placeholder: stri
   { value: "series", label: "Serie", placeholder: "{logo_serie}" },
   { value: "subseries", label: "Unterserie", placeholder: "{logo_unterserie}" },
   { value: "licensor", label: "Lizenzgeber", placeholder: "{logo_lizenzgeber}" },
-  { value: "brand", label: "Marke", placeholder: "{logo_marke}" },
 ];
 
 /** Gestaltung aus der Serie: Farben als #RRGGBB, Bandhintergrund als URL ("" = keine Angabe) */

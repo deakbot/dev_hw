@@ -71,7 +71,6 @@ export function ReleaseTable({ releases, token }: { releases: CollectionRelease[
             <TableHead>Toy-Nr.</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Ex.</TableHead>
-            <TableHead>Lagerort</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -121,7 +120,6 @@ export function ReleaseTable({ releases, token }: { releases: CollectionRelease[
                 <TableCell className={"text-right font-mono" + (st?.items ? "" : " text-muted-foreground")}>
                   {st?.items ?? 0}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{st?.locations || "–"}</TableCell>
               </TableRow>
             );
           })}

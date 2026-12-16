@@ -19,8 +19,8 @@ Anforderungen (vom Auftraggeber):
 - **TH und STH** sind feste Merkmale. Dazu kommen Chase und Limitiert.
 - **Mehrere Exemplare** pro Auto. Ein Exemplar kann als **Error** gekennzeichnet werden (mit Error-Typen, Beschreibung und Fotos).
 - **Bilder hochladen** (Fotos je Exemplar, Logos je Einordnung).
-- **Logos** für jeden Bereich der Einordnung: Kategorie, Serie, Unterserie, Lizenzgeber, Marke.
-- **Lizenzen** als eigene Achse: Lizenzgeber → Marke, z. B. DC → „Batman: Classic TV Series“. Händler werden nicht gebraucht (entfallen am 15.12.2026).
+- **Logos** für jeden Bereich der Einordnung: Kategorie, Serie, Unterserie, Lizenzgeber.
+- **Lizenzgeber** als eigene Achse, z. B. DC. Händler werden nicht gebraucht (entfallen am 15.12.2026). Marken, Lackarten, Radtypen und Lagerorte entfallen (16.12.2026); die Marke steckt im Modellnamen.
 - **Card Designer:** Die Blisterkarten haben sich von Jahr zu Jahr verändert. Vorlagen werden selbst gestaltet (Grundform fast gleich, je Release anpassbar). Die Karte wird in der App angezeigt und als PNG/PDF **in Originalgröße** exportiert.
 - **Die Galerie zeigt die Karten aus dem Card Designer.**
 - **Live-Suche mit Debounce** und **Filter nach allen Kriterien**.
@@ -105,13 +105,12 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `series` | Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz, für die Karte: `band_color`, `text_color` (#RRGGBB oder leer), `band_pattern` (Bandhintergrund, geschützt) |
 | `subseries` | Name, **logo**, Serie, Jahr, Notiz |
 | `licensors` | Lizenzgeber: Name, **logo**, Sortierung, Notiz |
-| `brands` | Marke: Name, **logo**, Lizenzgeber (Pflicht), Notiz. Name eindeutig je Lizenzgeber |
-| `paint_types`, `wheel_types`, `storage_locations`, `error_types` | Auswahllisten (Name, Sortierung) |
+| `error_types` | Auswahlliste (Name, Sortierung) |
 | `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau, **`assets`** (Bilder der Vorlage, Migration 5) |
-| `releases` | A Identifikation · B Einordnung (+ `licensor`, `brand`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
-| `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle, Lagerort |
+| `releases` | A Identifikation · B Einordnung (+ `licensor`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
+| `items` | Exemplar: Verpackung, Zustand Karte/Auto, `is_error`, `error_types`, Error-Notiz, Seriennr., Kaufdatum, Preis, Quelle |
 | `item_photos` | Foto je Exemplar mit Rolle (front/back/detail/error/loose) und Sortierung |
-| `release_stats` | **View**, eine Zeile je Release (gleiche ID): `items`, `errors`, `packed`, `loose`, `photos`, Titelfoto (`cover`, `cover_file`, Vorderseite bevorzugt), `locations`. Spalte `release` ist eine Relation auf `releases` → Rückverknüpfung `release_stats_via_release` für Filter und `expand`. Nur lesbar |
+| `release_stats` | **View**, eine Zeile je Release (gleiche ID): `items`, `errors`, `packed`, `loose`, `photos`, Titelfoto (`cover`, `cover_file`, Vorderseite bevorzugt). Spalte `release` ist eine Relation auf `releases` → Rückverknüpfung `release_stats_via_release` für Filter und `expand`. Nur lesbar |
 
 Alle Dateien sind `protected`. URLs brauchen einen File-Token (`pb.files.getToken()`).
 
@@ -174,7 +173,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - **Shell:** `components/AppShell.tsx`, Kopfzeile mit „HW/DB“, Navigation in Mono mit Unterstrich im Akzent, Inhalt max. 1360 px. Seitenkopf: `components/PageHeader.tsx`.
 - **Markierungen:** `Badge` hat die Varianten `sth`, `th`, `chase`, `limited`, `error`. Für den Status: `components/StatusBadge.tsx`.
 - **shadcn:** `npx shadcn@latest init -b base -p lyra`, `components.json` mit `iconLibrary: lucide`. Vorhanden: button, input, input-group, label, textarea, field, badge, select, combobox, checkbox, switch, toggle, toggle-group, dialog, alert-dialog, dropdown-menu, popover, tooltip (Provider in `main.tsx`), table, separator, skeleton, scroll-area. `cn` kommt aus shadcns Paket `cn` (ersetzt clsx + tailwind-merge).
-- **Stammdaten-Seite** (`/stammdaten/<bereich>?id=<id|neu>`): links die Bereiche (Einordnung: Kategorien, Serien, Unterserien · Lizenzen: Lizenzgeber, Marken · Auswahllisten: Lackarten, Radtypen, Lagerorte, Error-Typen), Mitte die Liste mit Logo, Suchfeld und Spalte „Verwendet“, rechts das Panel zum Anlegen und Bearbeiten.
+- **Stammdaten-Seite** (`/stammdaten/<bereich>?id=<id|neu>`): links die Bereiche (Einordnung: Kategorien, Serien, Unterserien · Lizenzen: Lizenzgeber · Auswahllisten: Error-Typen), Mitte die Liste mit Logo, Suchfeld und Spalte „Verwendet“, rechts das Panel zum Anlegen und Bearbeiten.
   - Alles wird aus `web/src/lib/masterdata.ts` erzeugt (Spalten, Felder, Pflichtfelder, Grenzen). Ein neues Feld oder ein neuer Bereich ist dort ein Eintrag.
   - Formular: React Hook Form + Zod. Zahlen: leer = 0 = keine Angabe. Doppelte Namen meldet PocketBase am Feld („Schon vorhanden.“).
   - Logo: Hochladen, Ersetzen, Entfernen. Die Änderung wird erst mit „Speichern“ übernommen. Anzeige über `components/LogoTile.tsx` mit File-Token (`hooks/useFileToken.ts`, erneuert alle 110 s).
@@ -186,7 +185,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Links die Abschnitte 01 Identifikation · 02 Einordnung · 03 Seltenheit · 04 Aussehen · 05 Notizen, rechts die Karte.
   - Felder, Auswahlwerte, Zod-Schema und Umwandlung in `lib/releases.ts`, Bausteine (Abschnitt, Feld, Zahlenpaar, Auswahl, Einordnung mit Logo) in `components/release/fields.tsx`.
   - Werte im Formular sind Texte. Leere Zahl = 0 = keine Angabe. Toy-Nr., Assortment, Case und Base-Code werden in Großbuchstaben gespeichert. Tags als kommagetrennte Liste, gespeichert als JSON-Array ohne Doppelte.
-  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Serie setzt die Kategorie, Unterserie setzt Serie und Kategorie. Eine andere Kategorie leert eine unpassende Serie. Ebenso setzt die Marke den Lizenzgeber, ein anderer Lizenzgeber leert eine fremde Marke. Der Lizenzgeber wird mitgespeichert, damit er sich ohne Marke wählen und direkt filtern lässt. Die Listen sind nach der Auswahl darüber gefiltert. „Nr. in Serie … / Gesamt“ übernimmt die Größe der Serie, wenn leer.
+  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Serie setzt die Kategorie, Unterserie setzt Serie und Kategorie. Eine andere Kategorie leert eine unpassende Serie. Der Lizenzgeber ist unabhängig davon wählbar. Die Listen sind nach der Auswahl darüber gefiltert. „Nr. in Serie … / Gesamt“ übernimmt die Größe der Serie, wenn leer.
   - Status als Umschalter in der Farbe der Stufe (TH silber, STH gold, Chase Akzent) mit kurzem Hilfetext.
   - Karte: Kartentyp, Kartenvorlage (leer = Vorlage der Serie, als Platzhalter angezeigt; Liste nach Kartentyp gefiltert), Vorschau aus `card_preview`, sonst Platzhalter.
   - „Kopie anlegen“ übernimmt alle Angaben außer der Vorlage und zählt die Variante hoch (Farbvarianten).
@@ -195,8 +194,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - In der Sammlung führt jede Zeile in den Editor, oben rechts „Release anlegen“. Die Navigation markiert im Editor „Sammlung“.
   - Die rechte Spalte liegt **außerhalb** des Release-`<form>`: React reicht Submit-Events durch Portale weiter, ein Exemplar-Dialog im Formular würde sonst auch das Release speichern. Die Kartenfelder hängen über `control` trotzdem am Formular.
 - **Exemplare** (`components/release/ItemsPanel.tsx`, Logik in `lib/items.ts`), rechts im Release-Editor nach dem Anlegen:
-  - Liste „Exemplar 1 · Originalverpackt“ mit Zustand, Lagerort, Preis, Fotoanzahl und Error-Markierung. Darunter alle Fotos des Releases, ein Klick öffnet das Exemplar.
-  - Dialog: Verpackung (Umschalter), Zustand Karte (nicht bei „lose“) und Auto, Lagerort, Error (Umschalter, dann Error-Typen zum Abhaken und Beschreibung), Kaufdatum, Preis in € (Komma oder Punkt), Bezugsquelle, Seriennummer, Notiz.
+  - Liste „Exemplar 1 · Originalverpackt“ mit Zustand, Preis, Fotoanzahl und Error-Markierung. Darunter alle Fotos des Releases, ein Klick öffnet das Exemplar.
+  - Dialog: Verpackung (Umschalter), Zustand Karte (nicht bei „lose“) und Auto, Error (Umschalter, dann Error-Typen zum Abhaken und Beschreibung), Kaufdatum, Preis in € (Komma oder Punkt), Bezugsquelle, Seriennummer, Notiz.
   - Fotos: mehrere auf einmal wählen oder hineinziehen, Rolle je Foto (Vorderseite, Rückseite, Detail, Error, Lose, Sonstiges), entfernen. Erstes Foto wird Vorderseite, bei Error-Exemplaren danach „Error“. Alles wird erst mit „Speichern“ übernommen; schlägt ein Foto fehl, bleibt das Exemplar gespeichert und eine Meldung nennt die Datei.
   - Speichern: Error aus → Typen und Beschreibung leer, „lose“ → Zustand Karte leer. Datum als `YYYY-MM-DD 00:00:00.000Z`, damit es beim Zurücklesen gleich bleibt.
   - Löschen mit Rückfrage, die Fotos löscht PocketBase mit (`cascadeDelete`).
@@ -204,10 +203,10 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - **Sammlung** (`/`, Datei `routes/CollectionPage.tsx`, Logik in `lib/collection.ts`, Bausteine in `components/collection/`):
   - Kopf: „N Releases · M Exemplare“ (für die gefilterte Menge), Live-Suche (300 ms), Umschalter Galerie/Tabelle, Sortierung (Jahr ↓/↑, Modell, Kollektionsnr., zuletzt angelegt), „Release anlegen“.
   - **Galerie:** Karten im Hochformat 2:3. Mit `card_preview` wird die Vorschau gezeigt, sonst eine Platzhalter-Karte (`ReleaseCard.tsx`): Kategoriefarbe als Grund (Schrift hell/dunkel nach Luminanz), Kategorie-Logo, Kollektionsnr., Serienband mit Nr. in Serie (Chase ohne Nr. als 0/Gesamt), Blister mit Titelfoto, TH/STH-Flamme, Modellname. Darunter Toy-Nr. · Jahr und Chase/Limitiert, Error, ×Anzahl, „0 Ex.“.
-  - **Tabelle:** Foto, Modell, Serie (+ Unterserie, Nr.), Kollektionsnr., Jahr, Toy-Nr., Status + Error, Anzahl, Lagerorte. Zeile öffnet den Editor.
-  - **Filter-Chips** (`FilterBar.tsx`): Kategorie, Serie, Jahr, Status (mehrfach), Lizenzgeber, Exemplare (keine/eins/Duplikate), Error, Lagerort; unter „Weitere Filter“: Unterserie, Marke, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackung, Error-Typ, Foto, Kaufdatum, Preis. Aktive Chips mit Entfernen-Knopf, „Zurücksetzen“ für alle. Serie wählt die Kategorie mit, Unterserie Serie und Kategorie, Marke den Lizenzgeber; ein anderer Elternfilter leert unpassende Kinder.
-  - **Alles in der URL** (Lesezeichen): `q`, `ansicht=tabelle`, `sort`, `kat`, `serie`, `userie`, `lizenz`, `marke`, `packung`, `karte`, `lack`, `rad`, `von`/`bis` (Jahr), `status=th,sth`, `rr`, `land`, `exemplare`, `verpackung`, `error`, `errortyp`, `foto`, `ort`, `kauf_von`/`kauf_bis`, `preis_von`/`preis_bis`. `parseCollectionSearch` verwirft Ungültiges. Die Suche ersetzt den Verlaufseintrag, Filter legen einen an (Zurück nimmt den Filter zurück).
-  - **Filter-Semantik:** Release-Felder direkt. Exemplar-Bedingungen (Verpackung, Error ja, Error-Typ, Lagerort, Kaufdatum, Preis) über `items_via_release`; alle treffen **dasselbe Exemplar** („lose + Error“ = ein loses Error-Exemplar). Zählungen (Exemplare, Error nein, Foto) über `release_stats_via_release`. Die Exemplar-Zahl im Kopf nutzt denselben Filter mit Präfix `release.` auf `items`.
+  - **Tabelle:** Foto, Modell, Serie (+ Unterserie, Nr.), Kollektionsnr., Jahr, Toy-Nr., Status + Error, Anzahl. Zeile öffnet den Editor.
+  - **Filter-Chips** (`FilterBar.tsx`): Kategorie, Serie, Jahr, Status (mehrfach), Lizenzgeber, Exemplare (keine/eins/Duplikate), Error; unter „Weitere Filter“: Unterserie, Packungstyp, Kartentyp, Real Riders, Land, Verpackung, Error-Typ, Foto, Kaufdatum, Preis. Aktive Chips mit Entfernen-Knopf, „Zurücksetzen“ für alle. Serie wählt die Kategorie mit, Unterserie Serie und Kategorie, Marke den Lizenzgeber; ein anderer Elternfilter leert unpassende Kinder.
+  - **Alles in der URL** (Lesezeichen): `q`, `ansicht=tabelle`, `sort`, `kat`, `serie`, `userie`, `lizenz`, `packung`, `karte`, `von`/`bis` (Jahr), `status=th,sth`, `rr`, `land`, `exemplare`, `verpackung`, `error`, `errortyp`, `foto`, `kauf_von`/`kauf_bis`, `preis_von`/`preis_bis`. `parseCollectionSearch` verwirft Ungültiges. Die Suche ersetzt den Verlaufseintrag, Filter legen einen an (Zurück nimmt den Filter zurück).
+  - **Filter-Semantik:** Release-Felder direkt. Exemplar-Bedingungen (Verpackung, Error ja, Error-Typ, Kaufdatum, Preis) über `items_via_release`; alle treffen **dasselbe Exemplar** („lose + Error“ = ein loses Error-Exemplar). Zählungen (Exemplare, Error nein, Foto) über `release_stats_via_release`. Die Exemplar-Zahl im Kopf nutzt denselben Filter mit Präfix `release.` auf `items`.
   - Seitenweise 60 Releases, die nächste Seite lädt beim Scrollen (oder per Knopf). Abfragen unter `["releases", …]`, Änderungen im Editor und an Exemplaren invalidieren sie.
   - Der Editor merkt sich die letzte Sammlungsansicht (`lastCollectionSearch`): „Sammlung“, „Schließen“ und Löschen führen dorthin zurück, mit Filtern.
 - **Card Designer** (`/karten`, `/karten/<id>`), Dateien `routes/CardTemplatesPage.tsx`, `routes/CardTemplateEditorPage.tsx`, `components/card/`, Logik in `lib/card/`:
@@ -216,7 +215,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - **Farbquelle** bei Form und Text: fest, Bandfarbe oder Schriftfarbe der Serie (`resolveColor`). Hat die Serie keine Farbe, gilt die feste als Ersatz. **Bandhintergrund**: Schalter an der Form, das Bild der Serie wird auf die Form zugeschnitten, einpassen wie ein Bild oder „wie auf der Karte“ (Bild in Kartenbreite an der Kartenecke, passt für SVGs im Kartenraster wie `customShapes/2024/batman.svg`; nur für Formen ohne Drehung sinnvoll). Farben und Bandhintergrund pflegt man in den Stammdaten der Serie; die Musterwerte im Editor haben keine, dort gilt die feste Farbe (echtes Release als Beispiel wählen).
   - **Kontur** (`definition.outline`, `null` = Rechteck): SVG-Pfad mit eigener Größe (viewBox), wird auf die Kartengröße skaliert. Der Renderer schneidet die Karte darauf zu (Editor, Vorschau, Export); außerhalb bleibt PNG/WebP transparent. Mitgeliefert: **Mainline Short Card** (`MAINLINE_SHORT_OUTLINE`, Umriss aus dem Vorgängerprojekt `blister.svg` 727 × 684, die abgerundeten unteren Ecken aus `blister.png` nachgemessen (Bézier, rechts etwas größer als links), gleichmäßig auf 108 mm skaliert und unten auf 109 mm verlängert, damit der Aufhänger nicht verzerrt). Neue Short-Card-Vorlagen starten damit. Eigene Kontur per SVG-Upload (`lib/card/outline.ts`: Pfade, Polygone, Rechtecke außerhalb von `<defs>`/`<clipPath>`, unsichtbare Gruppen übersprungen; SVG mit `transform` wird abgelehnt). Weicht das Seitenverhältnis ab, bietet das Panel „Kontur“ die passende Höhe an. Im Editor: Kontur als Linie, Überstand außerhalb blass.
   - **Logo** (Element `logo`): Größenart „Höhe fest“ (Standard für neue Logos): Höhe des Rahmens, Breite aus dem Seitenverhältnis des Logos (`logoBox`), Anker links/mittig/rechts im Rahmen, ohne Zuschnitt, darf also seitlich über Rahmen und Band hinausragen. Höchstbreite in mm (0 = ohne Grenze), breitere Logos werden kleiner und bleiben mittig in der Höhe. „Im Rahmen“ passt wie bisher ein (einpassen, füllen, strecken); Vorlagen von vorher lesen sich so ein. SVG-Logos ohne eigene Größe (width/height) werden in den Rahmen eingepasst.
-  - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{marke}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber, Marke). Flamme nur bei TH (silber) und STH (gold).
+  - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber). Flamme nur bei TH (silber) und STH (gold).
   - **Anpassungen je Release** (`card_overrides`): nur Abweichungen je Element-ID (`x`, `y`, `width`, `height`, `rotation`, `visible`, `text`), `diffOverrides`/`applyOverrides`. Duplizierte Vorlagen behalten die Element-IDs, damit Anpassungen beim Vorlagenwechsel passen.
   - **Renderer** (`lib/card/render.ts`): baut die Karte imperativ als Konva-Gruppe in mm. Derselbe Code für Editor, Vorschau und Export. Bilder werden vorab geladen (Cache ohne File-Token im Schlüssel), Schriften über `document.fonts.load`.
   - **Editor:** links Ebenen (Sichtbarkeit, Sperre, Reihenfolge, Duplizieren, Löschen), Mitte Zeichenfläche (Ziehen, Griffe für Größe und Drehung, Zoom), rechts Eigenschaften bzw. Vorlage und Hintergrund. Beispiel: Musterwerte mit Status-Umschalter oder ein echtes Release. Rückgängig/Wiederholen (`hooks/useHistory.ts`), Tastatur: Pfeile 0,5 mm (Umschalt 5 mm), Entf, Strg+D, Strg+Z. Rückfrage bei ungespeicherten Änderungen.
@@ -229,7 +228,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - **Kartenvorschau automatisch** (`card_preview`, WebP mit 6 px/mm): `lib/card/preview.ts` rendert Vorlage + Anpassungen + Daten und speichert die Datei; ohne Vorlage wird eine alte Vorschau entfernt (Galerie zeigt dann den Platzhalter). Das Modul zieht Konva nach sich und wird nur per `import()` geladen. Auslöser über `lib/cardRefresh.ts` (Haupt-Bundle, Läufe nacheinander):
     - Release gespeichert, Exemplar-Fotos geändert, Exemplar mit Fotos gelöscht → `refreshCard` still im Hintergrund, Hinweis nur bei Fehler
     - Vorlage gespeichert → alle Releases mit dieser Vorlage (eigene oder über die Serie)
-    - Stammdaten gespeichert (Name, Logo, bei Serien Kartenvorlage, Band- und Schriftfarbe, Bandhintergrund) von Kategorie, Serie, Unterserie, Lizenzgeber, Marke → alle Releases, die darauf verweisen
+    - Stammdaten gespeichert (Name, Logo, bei Serien Kartenvorlage, Band- und Schriftfarbe, Bandhintergrund) von Kategorie, Serie, Unterserie, Lizenzgeber → alle Releases, die darauf verweisen
     - Card Designer: „Alle Vorschauen erneuern“
     - Sammelläufe zeigen den Fortschritt als Toast („Kartenvorschauen: 3 von 12“) und laden jede Vorlage nur einmal.
   - Welche Releases betroffen sind, steht als PocketBase-Filter in `lib/card/filters.ts` (ohne Abhängigkeiten, vom E2E-Test direkt importiert). Nur Releases mit Vorlage oder alter Vorschau.
@@ -251,7 +250,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
 - [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). Im Browser bestätigt am 15.12.2026: Galerie/Tabelle, Filter samt Zurück im Browser, Platzhalter-Karte, Rückkehr aus dem Editor mit Filtern
-- [x] Datenmodell (6 Migrationen, hoch und runter getestet)
+- [x] Datenmodell (7 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
@@ -260,6 +259,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Card Designer, Teil 3, Schritte 1 bis 3: Kontur der Mainline Short Card, Fangen an Elementen und Kontur, Neigung je Element (im Browser bestätigt am 16.12.2026)
 - [x] Card Designer, Teil 3, Schritt 4: Element „Form“ mit Vorlagen für Serienband und Reiter, Farben und Bandhintergrund an der Serie (Migration 6, im Browser bestätigt am 16.12.2026)
 - [x] Card Designer, Teil 3, Schritt 5: Logos mit fester Höhe, Breite aus dem Logo, Anker und Höchstbreite (im Browser bestätigt am 16.12.2026)
+- [x] Lackarten, Radtypen, Lagerorte und Marken entfernt (Migration 7, hoch und runter getestet; Marken-Logos und `{marke}` in Kartenvorlagen entfernt)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -282,7 +282,10 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
      3. ~~Skew je Element (Nr. in Serie im Band, z. B. 3/5)~~ (erledigt, im Browser bestätigt am 16.12.2026: Neigung X/Y im Inspector)
      4. ~~Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs~~ (erledigt, im Browser bestätigt am 16.12.2026: Form aus Vorlage einfügen, eigenes SVG, Serie mit Farben und Bandhintergrund, Vorschau nach dem Speichern der Serie)
      5. ~~Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen~~ (erledigt, im Browser bestätigt am 16.12.2026: Höhe fest, Anker, Höchstbreite, alte Vorlagen unverändert)
-     6. ← als Nächstes: Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
+     6. ~~Nachrücken~~ (gebaut und am 16.12.2026 per `git revert` zurückgenommen; ersetzt durch die Logoreihe, Schritt 6c)
+     6a. ~~Lackarten, Radtypen, Lagerorte und Marken entfernen (Marke steckt im Modellnamen)~~ (erledigt)
+     6b. ← als Nächstes: Einordnung umbenennen, auch in Datenbank und Code: Serie → Kollektion, Unterserie → Serie, Lizenzgeber → Unterserie, Modellname → Modell, Kollektionsnr. (105/250) → Jahresnr., Nr. in Serie (3/5) → Kollektionsnr.
+     6c. Logoreihe oben links: Unterserie, rechts daneben Serie; fehlt eins, steht das andere an der Position (linke obere Ecke)
      7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
      8. Startvorlage „Mainline Short Card“ aus den alten Grafiken, mit Reiter und {kollektionsnr} oben rechts (heute liegt die Kollektionsnr. der Startvorlage im ausgeschnittenen Bereich)
    - Erkenntnisse aus dem Vorgängerprojekt: Kap. 8a

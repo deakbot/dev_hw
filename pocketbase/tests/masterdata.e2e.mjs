@@ -46,9 +46,9 @@ test("Nutzung zählt Einzel- und Mehrfachrelationen", async () => {
   const cat = await create("categories", { name: "Mainline" });
   const unused = await create("categories", { name: "Premium" });
   const ser = await create("series", { name: "HW J-Imports", category: cat.id });
-  const paint = await create("paint_types", { name: "Spectraflame" });
+  const lic = await create("licensors", { name: "Mazda" });
   const rel = await create("releases", {
-    name: "Mazda RX-7", year: 2024, status: "normal", category: cat.id, series: ser.id, paint_type: paint.id,
+    name: "Mazda RX-7", year: 2024, status: "normal", category: cat.id, series: ser.id, licensor: lic.id,
   });
   const e1 = await create("error_types", { name: "Falsche Räder" });
   const e2 = await create("error_types", { name: "Ohne Tampo" });
@@ -72,10 +72,10 @@ test("Löschen mit Verweisen wird abgewiesen, ohne Verweise erlaubt", async () =
   assert.match(r.data.message, /1 Release/);
 
   // Optionaler Verweis: PocketBase würde ihn sonst still leeren
-  const paint = (await api("GET", "/api/collections/paint_types/records")).data.items[0];
-  assert.equal((await del("paint_types", paint.id)).status, 400);
+  const lic = (await api("GET", "/api/collections/licensors/records")).data.items[0];
+  assert.equal((await del("licensors", lic.id)).status, 400);
   const rel = (await api("GET", "/api/collections/releases/records")).data.items[0];
-  assert.equal(rel.paint_type, paint.id);
+  assert.equal(rel.licensor, lic.id);
 
   // Mehrfachrelation
   const err = (await api("GET", "/api/collections/error_types/records")).data.items[0];
@@ -102,6 +102,8 @@ test("nach Entfernen der Verweise lässt sich löschen", async () => {
   assert.equal((await del("series", ser.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
   assert.deepEqual(await usage("categories"), {});
+  const lic = (await api("GET", "/api/collections/licensors/records")).data.items[0];
+  assert.equal((await del("licensors", lic.id)).status, 204);
 });
 
 test("Logo: Upload, Abruf nur mit File-Token, Entfernen", async () => {
@@ -133,39 +135,29 @@ test("Logo: Upload, Abruf nur mit File-Token, Entfernen", async () => {
   assert.equal(rm.data.logo, "");
 });
 
-test("Lizenzen: Lizenzgeber → Marke, Nutzung, Löschsperre, Händler entfallen", async () => {
-  assert.equal((await api("GET", "/api/collections/retailers/records")).status, 404);
+test("Lizenzgeber: Nutzung und Löschsperre; Marken, Lackarten, Radtypen, Lagerorte und Händler entfallen", async () => {
+  for (const name of ["retailers", "brands", "paint_types", "wheel_types", "storage_locations"]) {
+    assert.equal((await api("GET", `/api/collections/${name}/records`)).status, 404, name);
+  }
+  assert.equal((await api("GET", "/api/hw/usage/brands")).status, 404);
 
   const dc = await create("licensors", { name: "DC" });
-  const marvel = await create("licensors", { name: "Marvel" });
-  const tv = await create("brands", { name: "Batman: Classic TV Series", licensor: dc.id });
-
-  // Marke braucht einen Lizenzgeber; derselbe Name nur einmal je Lizenzgeber
-  assert.equal((await api("POST", "/api/collections/brands/records", { name: "Ohne" })).status, 400);
-  assert.equal((await api("POST", "/api/collections/brands/records", { name: tv.name, licensor: dc.id })).status, 400);
-  const other = await create("brands", { name: tv.name, licensor: marvel.id });
-
   const cat = await create("categories", { name: "Mainline 2" });
   const ser = await create("series", { name: "Batman", category: cat.id });
   const rel = await create("releases", {
-    name: "1966 TV Series Batmobile", year: 2026, status: "normal",
-    category: cat.id, series: ser.id, licensor: dc.id, brand: tv.id,
+    name: "BATMAN: Classic TV Series", year: 2026, status: "normal",
+    category: cat.id, series: ser.id, licensor: dc.id,
   });
-  assert.equal(rel.brand, tv.id);
+  assert.equal(rel.brand, undefined);
+  assert.equal(rel.paint_type, undefined);
 
-  assert.deepEqual((await usage("licensors"))[dc.id], { total: 2, by: { brands: 1, releases: 1 } });
-  assert.deepEqual((await usage("brands"))[tv.id], { total: 1, by: { releases: 1 } });
-
+  assert.deepEqual((await usage("licensors"))[dc.id], { total: 1, by: { releases: 1 } });
   const r = await del("licensors", dc.id);
   assert.equal(r.status, 400);
-  assert.match(r.data.message, /1 Marke/);
-  assert.equal((await del("brands", tv.id)).status, 400);
+  assert.match(r.data.message, /1 Release/);
 
   assert.equal((await del("releases", rel.id)).status, 204);
-  assert.equal((await del("brands", tv.id)).status, 204);
   assert.equal((await del("licensors", dc.id)).status, 204);
-  assert.equal((await del("brands", other.id)).status, 204);
-  assert.equal((await del("licensors", marvel.id)).status, 204);
   assert.equal((await del("series", ser.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
 });

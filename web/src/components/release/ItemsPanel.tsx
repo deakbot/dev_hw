@@ -1,5 +1,5 @@
 // Exemplare eines Releases: Liste, Foto-Übersicht und Dialog zum Anlegen und
-// Bearbeiten (Verpackung, Zustand, Error mit Typen, Kauf, Lagerort, Fotos).
+// Bearbeiten (Verpackung, Zustand, Error mit Typen, Kauf, Fotos).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch, type Control } from "react-hook-form";
@@ -34,7 +34,6 @@ import {
   ChoiceField,
   FieldGrid,
   FieldShell,
-  RelationField,
   Section,
   SegmentField,
   TextAreaField,
@@ -63,7 +62,6 @@ type Editing = { item?: ItemRecord; no: number } | null;
 export function ItemsPanel({ release }: { release: ReleaseRecord }) {
   const items = useQuery(itemsQuery(release.id));
   const photos = useQuery(photosQuery(release.id));
-  const locations = useOptions("storage_locations").data;
   const [editing, setEditing] = useState<Editing>(null);
 
   const list = items.data ?? [];
@@ -94,12 +92,10 @@ export function ItemsPanel({ release }: { release: ReleaseRecord }) {
         {list.length > 0 && (
           <ul className="-mb-2 flex flex-col">
             {list.map((it, i) => {
-              const loc = locations?.find((o) => o.id === it.location)?.label;
               const n = photosByItem.get(it.id)?.length ?? 0;
               const details = [
                 it.card_condition && `Karte ${labelOf(CONDITIONS, it.card_condition)}`,
                 it.car_condition && `Auto ${labelOf(CONDITIONS, it.car_condition)}`,
-                loc,
                 it.price ? formatPrice(it.price) : "",
               ].filter(Boolean);
               return (
@@ -367,7 +363,6 @@ function ItemDialog({
                 <ChoiceField control={control} name="card_condition" label="Zustand Karte" choices={CONDITIONS} />
               )}
               <ChoiceField control={control} name="car_condition" label="Zustand Auto" choices={CONDITIONS} />
-              <RelationField control={control} name="location" label="Lagerort" collection="storage_locations" />
             </FieldGrid>
 
             <div className={cn("flex flex-col gap-3.5 border p-4", isError && "border-error/60")}>

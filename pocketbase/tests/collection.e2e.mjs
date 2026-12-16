@@ -56,17 +56,14 @@ async function names(filter) {
 
 const S = "release_stats_via_release";
 
-test("release_stats: Anzahl, Error, Fotos, Titelfoto, Lagerorte", async () => {
-  const box = await create("storage_locations", { name: "Box 1", sort: 2 });
-  const vitrine = await create("storage_locations", { name: "Vitrine A", sort: 1 });
-
+test("release_stats: Anzahl, Error, Fotos, Titelfoto", async () => {
   const a = await create("releases", { name: "A Twin Mill", year: 2025, status: "normal" });
   const b = await create("releases", { name: "B Bone Shaker", year: 2026, status: "th" });
   const c = await create("releases", { name: "C Camaro", year: 2026, status: "normal" });
 
-  const a1 = await create("items", { release: a.id, packaging: "sealed", location: box.id });
-  const a2 = await create("items", { release: a.id, packaging: "loose", location: vitrine.id, is_error: true });
-  await create("items", { release: a.id, packaging: "sealed", location: box.id });
+  const a1 = await create("items", { release: a.id, packaging: "sealed" });
+  const a2 = await create("items", { release: a.id, packaging: "loose", is_error: true });
+  await create("items", { release: a.id, packaging: "sealed" });
   const b1 = await create("items", { release: b.id, packaging: "opened" });
 
   await photo(a1.id, "back", "rueck.png");
@@ -84,12 +81,11 @@ test("release_stats: Anzahl, Error, Fotos, Titelfoto, Lagerorte", async () => {
   // Vorderseite wird Titelfoto, auch wenn es nicht das erste Foto ist
   assert.equal(by[a.id].cover, front.id);
   assert.equal(by[a.id].cover_file, front.file);
-  assert.equal(by[a.id].locations, "Vitrine A, Box 1");
+  assert.equal(by[a.id].locations, undefined);
 
   assert.equal(by[b.id].items, 1);
   assert.equal(by[b.id].photos, 0);
   assert.equal(by[b.id].cover, "");
-  assert.equal(by[b.id].locations, "");
 
   assert.equal(by[c.id].items, 0);
 
@@ -108,7 +104,6 @@ test("release_stats: Anzahl, Error, Fotos, Titelfoto, Lagerorte", async () => {
 
   // Exemplar-Felder direkt über die Rückverknüpfung
   assert.deepEqual(await names(`items_via_release.is_error ?= true`), ["A Twin Mill"]);
-  assert.deepEqual(await names(`items_via_release.location ?= "${vitrine.id}"`), ["A Twin Mill"]);
   assert.deepEqual(await names(`items_via_release.packaging ?= "opened"`), ["B Bone Shaker"]);
 
   // Kennzahlen mit der Liste laden

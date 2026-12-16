@@ -159,24 +159,6 @@ function ReleaseForm({
     if (sub && sub.series !== getValues("series")) pickSeries(String(sub.series));
   }
 
-  // Lizenz: Marke setzt den Lizenzgeber, ein anderer Lizenzgeber leert eine fremde Marke
-  const brands = useOptions("brands").data;
-  const licensor = useWatch({ control, name: "licensor" });
-
-  function pickLicensor(lid: string) {
-    set("licensor", lid);
-    const b = brands?.find((o) => o.id === getValues("brand"))?.record;
-    if (lid && b && b.licensor !== lid) set("brand", "");
-  }
-
-  function pickBrand(bid: string) {
-    set("brand", bid);
-    const b = brands?.find((o) => o.id === bid)?.record;
-    if (b) set("licensor", String(b.licensor));
-  }
-
-  const brandFilter = useCallback((r: MasterRecord) => !licensor || r.licensor === licensor, [licensor]);
-
   const seriesFilter = useCallback((r: MasterRecord) => !category || r.category === category, [category]);
   const subseriesFilter = useCallback(
     (r: MasterRecord) =>
@@ -327,7 +309,7 @@ function ReleaseForm({
           <Section
             no="02"
             title="Einordnung"
-            hint="Kategorie → Serie → Unterserie und Lizenzgeber → Marke. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
+            hint="Kategorie → Serie → Unterserie, dazu der Lizenzgeber. Logos gehören zum Stammdaten-Eintrag und erscheinen auf allen Releases und Karten. Ein Klick auf das Logo öffnet den Eintrag."
           >
             <FieldGrid min={280}>
               <ClassificationField control={control} name="category" label="Kategorie" collection="categories" onPick={pickCategory} />
@@ -355,16 +337,6 @@ function ReleaseForm({
                 name="licensor"
                 label="Lizenzgeber"
                 collection="licensors"
-                onPick={pickLicensor}
-              />
-              <ClassificationField
-                control={control}
-                name="brand"
-                label="Marke"
-                collection="brands"
-                filter={brandFilter}
-                emptyText="Keine Marke zu diesem Lizenzgeber."
-                onPick={pickBrand}
               />
               <RelationField
                 control={control}
@@ -401,8 +373,6 @@ function ReleaseForm({
           <Section no="04" title="Aussehen">
             <FieldGrid>
               <TextField control={control} name="body_color" label="Karosseriefarbe" placeholder="z. B. Spectraflame Purple" />
-              <RelationField control={control} name="paint_type" label="Lackart" collection="paint_types" />
-              <RelationField control={control} name="wheel_type" label="Radtyp" collection="wheel_types" />
               <TextField control={control} name="base_color" label="Bodenplatte Farbe" />
               <ChoiceField control={control} name="base_material" label="Bodenplatte Material" choices={BASE_MATERIALS} />
               <TextField control={control} name="window" label="Fenster" placeholder="z. B. Clear, Smoke" />

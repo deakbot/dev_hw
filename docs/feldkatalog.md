@@ -1,7 +1,7 @@
 # Hot Wheels Verwaltung – Feldkatalog für die Eingabemasken
 
-Stand: 15.12.2026
-Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Serien, Lizenzgeber, Marken, Lackarten …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
+Stand: 16.12.2026
+Zweck: Grundlage für das Datenmodell und die Editoren. Hier stehen keine Modelldaten aus fremden Quellen, nur die Merkmale, die es bei Hot Wheels gibt und die die Masken abbilden müssen. Alle Auswahllisten (Kategorien, Serien, Lizenzgeber, Error-Typen …) sind Stammdaten, die du selbst anlegst. Die Beispiele dienen nur der Orientierung.
 
 Umsetzung im Schema: `pocketbase/pb_migrations/1797292800_init.js`.
 
@@ -27,13 +27,12 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 | **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, für die Karte Bandfarbe, Schriftfarbe und Bandhintergrund (optional), Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
 | **Unterserie** | Name, **Logo**, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
 | **Lizenzgeber** | Name, **Logo**, Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
-| **Marke** | Name, **Logo**, Lizenzgeber, Notiz | „Batman: Classic TV Series“ (DC), Spider-Man (Marvel), Fast & Furious |
 
 Logos (PNG, SVG, WebP, JPEG, max. 5 MB) gehören zum Stammdaten-Eintrag. Sie werden einmal gepflegt und erscheinen überall, wo der Eintrag verwendet wird: in der Einordnung des Release-Editors, in den Stammdaten-Listen und als Platzhalter auf den Karten im Card Designer.
 
-Wichtig: Die **Lizenz** ist eine eigene Achse neben Kategorie → Serie → Unterserie, mit zwei Ebenen: Lizenzgeber → Marke. Beispiel: Kategorie Mainline, Serie Batman, Lizenzgeber DC, Marke „Batman: Classic TV Series“. Derselbe Markenname darf bei verschiedenen Lizenzgebern vorkommen.
+Der **Lizenzgeber** steht neben Kategorie → Serie → Unterserie. Marken entfallen (16.12.2026): Die Marke gehört zum Modell, z. B. „BATMAN: Classic TV Series“ als Modell.
 
-Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026).
+Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026). Lackarten, Radtypen und Lagerorte entfallen (16.12.2026).
 
 ---
 
@@ -42,7 +41,7 @@ Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026).
 ### A – Identifikation
 | Feld | Typ | Hinweis |
 |---|---|---|
-| Modellname (Casting) * | Text | z. B. „'55 Chevy Bel Air Gasser“ |
+| Modellname (Casting) * | Text | z. B. „'55 Chevy Bel Air Gasser“, „BATMAN: Classic TV Series“ |
 | Jahr * | Zahl | Release-Jahr |
 | Toy-Nr. / SKU | Text (5 Zeichen) | Mattel-Artikelnummer, z. B. HTB62. Steht als erste 5 Zeichen oben auf der Karte |
 | Assortment-Nr. | Text, optional | z. B. L2593 (Mainline US), FLF56 (Team Transport) |
@@ -56,7 +55,7 @@ Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026).
 | Feld | Typ |
 |---|---|
 | Kategorie, Serie, Unterserie | Verknüpfung zu Stammdaten |
-| Lizenzgeber, Marke | Verknüpfung zu Stammdaten, optional. Die Marke setzt den Lizenzgeber |
+| Lizenzgeber | Verknüpfung zu Stammdaten, optional |
 | Packungstyp | Auswahl: Single, 2-Pack, 3-Pack, 5-Pack, Multipack, Team Transport (Auto + Transporter), Box-Set |
 | Teil von | Verknüpfung zu einem Multipack-/Set-Release, optional |
 
@@ -72,12 +71,10 @@ Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026).
 | Feld | Typ | Beispiele |
 |---|---|---|
 | Karosseriefarbe | Text | „Spectraflame Purple“ |
-| Lackart | Auswahl (Stammdaten) | Enamel, Metalflake, Spectraflame, ZAMAC (unlackiert), Satin, Chrome |
 | Deko / Tampo | Text | Beschreibung der Bedruckung |
 | Bodenplatte | Farbe + Material (Metal / Plastic) | „Black / Plastic“ |
 | Fenster | Text | Clear, Smoke, Blue tint |
 | Innenraum | Text | Farbe |
-| Radtyp | Auswahl (Stammdaten) | 5SP, 10SP, PR5, RR5SP … |
 | Herstellungsland | Text | Malaysia, Thailand … |
 | Base-Code | Text | Datumscode auf der Bodenplatte (Buchstabe + Woche) |
 | Maßstab | Auswahl, Standard 1:64 | 1:18, 1:24, 1:43, 1:50, 1:87 |
@@ -107,7 +104,6 @@ Notizen, Tags.
 | Fotos | eigene Collection `item_photos` mit Rolle | Front, Rückseite, Detail, Error, lose |
 | Seriennummer | Text, optional | bei nummerierten Editionen, z. B. „0200 of 4500“ |
 | Kaufdatum, Preis, Bezugsquelle | Datum, Betrag, Text | |
-| Lagerort | Auswahl (Stammdaten) | Vitrine, Box 3 … |
 | Notiz | Text | |
 
 **Startliste Error-Typen** (frei erweiterbar):
@@ -144,7 +140,7 @@ Notizen, Tags.
 - TH-Flamme automatisch je Status (silber bei TH, gold bei STH)
 - Fotobereich (Blister), in dem das Autofoto sitzt
 
-- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_lizenzgeber}`, `{logo_marke}`
+- Logos aus der Einordnung als Platzhalter: `{logo_kategorie}`, `{logo_serie}`, `{logo_unterserie}`, `{logo_lizenzgeber}`
 
 **Pro Release:** Vorlage übernehmen und einzelne Elemente verschieben, ein- oder ausblenden (gespeichert als Anpassungen).
 
@@ -155,7 +151,7 @@ Notizen, Tags.
 ## 7. Suche und Filter
 
 - **Live-Suche** (Debounce ca. 300 ms) über Modellname, Toy-Nr., Serie, Kategorie, Farbe, Deko, Notizen
-- **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Lizenzgeber, Marke, Packungstyp, Kartentyp, Lackart, Radtyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Lagerort, Kaufdatum/Preis (Bereich)
+- **Filter:** Kategorie, Serie, Unterserie, Jahr (Bereich), Status (TH/STH/Chase/Limitiert), Lizenzgeber, Packungstyp, Kartentyp, Real Riders, Land, Verpackt/Lose, Error (ja/nein, Typ), Duplikate (mehr als 1 Exemplar), mit/ohne Foto, Kaufdatum/Preis (Bereich)
 - Filter im URL halten, damit Ansichten als Lesezeichen gespeichert werden können
 - Exemplar-Filter beziehen sich auf **ein** Exemplar: „lose“ + „Error“ findet Releases mit einem losen Error-Exemplar, nicht eines losen und eines anderen mit Error. Preis- und Datumsfilter übergehen Exemplare ohne Angabe
 - Umsetzung: `web/src/lib/collection.ts`, Kennzahlen je Release in der View `release_stats`

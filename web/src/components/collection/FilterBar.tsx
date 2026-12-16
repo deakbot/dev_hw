@@ -73,16 +73,12 @@ const MAIN: Def[] = [
     ],
   },
   { kind: "choice", key: "error", label: "Error", choices: YES_NO },
-  { kind: "relation", key: "ort", label: "Lagerort", collection: "storage_locations" },
 ];
 
 const MORE: Def[] = [
   { kind: "relation", key: "userie", label: "Unterserie", collection: "subseries", parent: { key: "serie", field: "series" } },
-  { kind: "relation", key: "marke", label: "Marke", collection: "brands", parent: { key: "lizenz", field: "licensor" } },
   { kind: "choice", key: "packung", label: "Packungstyp", choices: PACK_TYPES },
   { kind: "choice", key: "karte", label: "Kartentyp", choices: CARD_TYPES },
-  { kind: "relation", key: "lack", label: "Lackart", collection: "paint_types" },
-  { kind: "relation", key: "rad", label: "Radtyp", collection: "wheel_types" },
   { kind: "choice", key: "rr", label: "Real Riders", choices: YES_NO },
   { kind: "text", key: "land", label: "Land", placeholder: "z. B. Malaysia" },
   {
@@ -112,7 +108,6 @@ const MORE: Def[] = [
 const CHILDREN: Partial<Record<FilterKey, { key: FilterKey; collection: string; field: string }[]>> = {
   kat: [{ key: "serie", collection: "series", field: "category" }],
   serie: [{ key: "userie", collection: "subseries", field: "series" }],
-  lizenz: [{ key: "marke", collection: "brands", field: "licensor" }],
 };
 
 const keysOf = (d: Def): FilterKey[] =>
@@ -132,8 +127,7 @@ export function FilterBar({ search, onChange }: { search: CollectionSearch; onCh
   // Beim Wechsel eines Elternfilters unpassende Kinder leeren
   const series = useOptions("series").data;
   const subseries = useOptions("subseries").data;
-  const brands = useOptions("brands").data;
-  const lists: Record<string, Option[] | undefined> = { series, subseries, brands };
+  const lists: Record<string, Option[] | undefined> = { series, subseries };
 
   function change(patch: Patch) {
     const next = { ...search, ...patch } as CollectionSearch;
@@ -357,8 +351,7 @@ function RelationPanel({
     );
   }, [data, text, parentId, def.parent, value]);
 
-  // Serie wählt die Kategorie mit, Unterserie die Serie (und deren Kategorie),
-  // Marke den Lizenzgeber
+  // Serie wählt die Kategorie mit, Unterserie die Serie (und deren Kategorie)
   const series = useOptions("series").data;
   function pick(o: Option | null) {
     const patch: Patch = { [def.key]: o?.id };
@@ -367,7 +360,6 @@ function RelationPanel({
       patch.serie = o.record.series || undefined;
       patch.kat = series?.find((s) => s.id === o.record.series)?.record.category || undefined;
     }
-    if (o && def.key === "marke") patch.lizenz = o.record.licensor || undefined;
     onChange(patch);
     close();
   }

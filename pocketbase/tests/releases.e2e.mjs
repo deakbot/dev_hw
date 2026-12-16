@@ -114,7 +114,7 @@ test("Exemplar: so wie der Editor speichert (Datum, Preis, leere Auswahlen)", as
   const item = await create("items", {
     release: rel.id, packaging: "loose", card_condition: "", car_condition: "good",
     is_error: true, error_types: [err.id], error_note: "vorne 5SP, hinten 10SP",
-    serial_no: "", purchase_date: "2026-12-15 00:00:00.000Z", price: 1.49, source: "Börse", location: "", note: "",
+    serial_no: "", purchase_date: "2026-12-15 00:00:00.000Z", price: 1.49, source: "Börse", note: "",
   });
   assert.equal(item.purchase_date.slice(0, 10), "2026-12-15");
   assert.equal(item.price, 1.49);
