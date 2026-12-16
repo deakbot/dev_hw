@@ -10,6 +10,7 @@ import {
   ChevronsDown,
   ChevronsUp,
   Copy,
+  FileUp,
   Maximize,
   Minus,
   Plus,
@@ -23,9 +24,11 @@ import { CARD_TYPES } from "@/lib/releases";
 import {
   ELEMENT_LABEL,
   LOGO_SOURCES,
+  OUTLINE_PRESETS,
   PLACEHOLDERS,
   newElement,
   newId,
+  outlineFitHeight,
   parseDefinition,
   round1,
   sampleData,
@@ -33,10 +36,12 @@ import {
   type CardData,
   type CardDefinition,
   type CardElement,
+  type CardOutline,
   type CardSpec,
   type CardStatus,
   type ElementType,
 } from "@/lib/card/model";
+import { parseOutlineSvg } from "@/lib/card/outline";
 import {
   assetUrlOf,
   cardDataOf,
@@ -472,6 +477,7 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
               def={def}
               onMeta={setMeta}
               onBackground={(patch, key) => setDef((d) => ({ ...d, background: { ...d.background, ...patch } }), key)}
+              onOutline={(outline) => setDef((d) => ({ ...d, outline }), "outline")}
               onUpload={upload}
               assetUrl={assetUrl}
             />
@@ -580,6 +586,7 @@ function TemplateSettings({
   def,
   onMeta,
   onBackground,
+  onOutline,
   onUpload,
   assetUrl,
 }: {
@@ -587,6 +594,7 @@ function TemplateSettings({
   def: CardDefinition;
   onMeta: (patch: Partial<Meta>, key: string) => void;
   onBackground: (patch: Partial<CardDefinition["background"]>, key: string) => void;
+  onOutline: (outline: CardOutline | null) => void;
   onUpload: (file: File) => Promise<string | null>;
   assetUrl: (name: string) => string;
 }) {
@@ -607,6 +615,7 @@ function TemplateSettings({
           <Textarea id="template-note" rows={3} value={meta.note} onChange={(e) => onMeta({ note: e.target.value }, "note")} className="text-[13px]" />
         </Prop>
       </PanelGroup>
+      <OutlineSettings meta={meta} outline={def.outline} onOutline={onOutline} onMeta={onMeta} />
       <PanelGroup title="Hintergrund">
         <ColorInput label="Farbe" value={def.background.color} onChange={(v) => onBackground({ color: v }, "bg.color")} />
         <Prop label="Bild">
@@ -624,5 +633,71 @@ function TemplateSettings({
       </PanelGroup>
       <p className="px-4 py-3 text-[12px] text-muted-foreground">Ein Element anklicken, um es zu bearbeiten.</p>
     </>
+  );
+}
+
+/** Umriss der Karte: Rechteck, mitgelieferte Form oder eigenes SVG */
+function OutlineSettings({
+  meta,
+  outline,
+  onOutline,
+  onMeta,
+}: {
+  meta: Meta;
+  outline: CardOutline | null;
+  onOutline: (outline: CardOutline | null) => void;
+  onMeta: (patch: Partial<Meta>, key: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const preset = outline ? OUTLINE_PRESETS.find((p) => p.outline.path === outline.path) : undefined;
+  const value = !outline ? "none" : (preset?.value ?? "custom");
+  const choices = [
+    { value: "none", label: "Rechteck" },
+    ...OUTLINE_PRESETS.map((p) => ({ value: p.value, label: p.outline.name })),
+    ...(value === "custom" && outline ? [{ value: "custom", label: outline.name }] : []),
+  ];
+  const fitHeight = outline ? outlineFitHeight(outline, meta.width_mm, meta.height_mm) : null;
+
+  return (
+    <PanelGroup title="Kontur">
+      <SelectInput
+        label="Form"
+        value={value}
+        onChange={(v) => {
+          if (v === "custom") return;
+          onOutline(v === "none" ? null : (OUTLINE_PRESETS.find((p) => p.value === v)?.outline ?? null));
+        }}
+        choices={choices}
+      />
+      <input
+        ref={input}
+        type="file"
+        accept="image/svg+xml,.svg"
+        className="hidden"
+        onChange={async (ev) => {
+          const f = ev.target.files?.[0];
+          ev.target.value = "";
+          if (!f) return;
+          try {
+            onOutline(parseOutlineSvg(await f.text(), f.name));
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Die Kontur konnte nicht gelesen werden.");
+          }
+        }}
+      />
+      <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => input.current?.click()}>
+        <FileUp aria-hidden />
+        Eigene Kontur (SVG)
+      </Button>
+      {fitHeight !== null && (
+        <div className="flex flex-col gap-2 border border-dashed p-2.5 text-[12px] text-muted-foreground">
+          Das Seitenverhältnis passt nicht zur Karte, die Kontur wird verzerrt.
+          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onMeta({ height_mm: fitHeight }, "height")}>
+            Höhe auf {fmt(fitHeight)} mm setzen
+          </Button>
+        </div>
+      )}
+      <p className="text-[12px] text-muted-foreground">Außerhalb der Kontur bleibt die Karte transparent. Im Editor ist der Überstand blass zu sehen.</p>
+    </PanelGroup>
   );
 }

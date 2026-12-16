@@ -101,9 +101,30 @@ export type CardElement =
 
 export type ElementType = CardElement["type"];
 
+/**
+ * Umriss der Karte (Stanzform). Der Pfad hat eigene Einheiten und wird auf
+ * die Kartengröße skaliert (width × height des Pfads → Breite × Höhe der
+ * Karte). Alles außerhalb bleibt transparent.
+ */
+export interface CardOutline {
+  /** Anzeigename, z. B. „Mainline Short Card“ oder der Dateiname */
+  name: string;
+  /** SVG-Pfaddaten (d) */
+  path: string;
+  /** Ursprung und Größe des Pfads in seinen Einheiten (viewBox) */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Füllregel evenodd statt nonzero (Löcher in der Form) */
+  evenOdd: boolean;
+}
+
 export interface CardDefinition {
   version: 1;
   background: { color: string; image: string; fit: Fit };
+  /** null = Rechteck */
+  outline: CardOutline | null;
   elements: CardElement[];
 }
 
@@ -173,11 +194,99 @@ export function resolveText(text: string, fields: CardData["fields"]): string {
 export const CARD_SIZES: Record<string, { width: number; height: number }> = {
   us_long: { width: 108, height: 165 },
   intl_long: { width: 108, height: 165 },
-  short: { width: 108, height: 108 },
+  short: { width: 108, height: 109 },
   box: { width: 90, height: 140 },
   clamshell: { width: 108, height: 165 },
   none: { width: 108, height: 165 },
 };
+
+// ---------------------------------------------------------------------------
+// Kartenumriss
+// ---------------------------------------------------------------------------
+
+/**
+ * Umriss der Mainline Short Card aus dem Vorgängerprojekt (blister.svg,
+ * 727 × 684). Gleichmäßig auf 108 mm Breite skaliert und unten verlängert,
+ * damit die Karte 108 × 109 mm misst und der Aufhänger nicht verzerrt wird.
+ */
+export const MAINLINE_SHORT_OUTLINE: CardOutline = {
+  name: "Mainline Short Card",
+  path:
+    "M.74,67.33L74.67.58c.42-.38.96-.58,1.52-.58h410.27c.59,0,1.15.23,1.57.64l13.71,13.27c.44.43.69,1.02.69,1.64" +
+    "v80.59c0,.64-.27,1.26-.75,1.69l-10.29,9.29c-.42.38-.96.58-1.52.58h-88.89c-9.53,0-17.25-7.75-17.25-17.3v-7.71" +
+    "c0-11.1-8.98-20.1-20.05-20.1h0c-11.52,0-20.86,9.38-20.83,20.93l.09,45.32c.02,12.35,10.01,22.34,22.33,22.34h249" +
+    "c.56,0,1.1-.21,1.52-.58l41.73-37.67c1.49-1.34,3.42-2.09,5.43-2.09h57.11c3.83,0,6.93,3.11,6.93,6.95v615.94H0V69.02" +
+    "c0-.64.27-1.26.75-1.69Z",
+  x: 0,
+  y: 0,
+  width: 727,
+  height: 733.73,
+  evenOdd: false,
+};
+
+export const OUTLINE_PRESETS: { value: string; outline: CardOutline }[] = [
+  { value: "mainline_short", outline: MAINLINE_SHORT_OUTLINE },
+];
+
+/** Umriss, mit dem eine neue Vorlage dieses Kartentyps startet */
+export function defaultOutline(cardType: string): CardOutline | null {
+  return cardType === "short" ? MAINLINE_SHORT_OUTLINE : null;
+}
+
+/** Nur Zeichen der SVG-Pfadsyntax, keine Riesenpfade */
+export function isPathData(d: string): boolean {
+  return d.length > 0 && d.length <= 200_000 && /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/.test(d) && /^\s*[Mm]/.test(d);
+}
+
+export function parseOutline(raw: unknown): CardOutline | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const path = typeof o.path === "string" ? o.path.trim() : "";
+  const width = num(o.width, 0);
+  const height = num(o.height, 0);
+  if (!isPathData(path) || width <= 0 || height <= 0) return null;
+  return {
+    name: typeof o.name === "string" && o.name.trim() ? o.name.trim().slice(0, 120) : "Eigene Kontur",
+    path,
+    x: num(o.x, 0),
+    y: num(o.y, 0),
+    width,
+    height,
+    evenOdd: o.evenOdd === true,
+  };
+}
+
+/** "10,20 30 40" → "M10 20L30 40Z" (Polygon geschlossen, Polylinie auch: Umriss ist eine Fläche) */
+export function pointsToPath(points: string): string {
+  const n = points.trim().split(/[\s,]+/).map(Number);
+  if (n.length < 4 || n.some((v) => !Number.isFinite(v))) return "";
+  const pairs: string[] = [];
+  for (let i = 0; i + 1 < n.length; i += 2) pairs.push(`${n[i]} ${n[i + 1]}`);
+  return `M${pairs.join("L")}Z`;
+}
+
+export function rectToPath(x: number, y: number, w: number, h: number): string {
+  if (!(w > 0 && h > 0)) return "";
+  return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+}
+
+/** viewBox "minX minY w h" bzw. width/height (ohne Einheit oder px/mm/pt) */
+export function svgSize(viewBox: string | null, width: string | null, height: string | null): { x: number; y: number; w: number; h: number } | null {
+  const vb = (viewBox ?? "").trim().split(/[\s,]+/).map(Number);
+  if (vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0) return { x: vb[0], y: vb[1], w: vb[2], h: vb[3] };
+  const w = parseFloat(width ?? "");
+  const h = parseFloat(height ?? "");
+  return w > 0 && h > 0 ? { x: 0, y: 0, w, h } : null;
+}
+
+/**
+ * Weicht das Seitenverhältnis von Umriss und Karte ab (mehr als 1 %), wird der
+ * Umriss verzerrt. Liefert dann die Höhe, die zur Breite passt, sonst null.
+ */
+export function outlineFitHeight(o: CardOutline, width: number, height: number): number | null {
+  const fit = Math.round(((width * o.height) / o.width) * 10) / 10;
+  return Math.abs(fit - height) / height > 0.01 ? fit : null;
+}
 
 // ---------------------------------------------------------------------------
 // Elemente anlegen und einlesen
@@ -257,16 +366,17 @@ export function newElement<T extends ElementType>(
 }
 
 export function emptyDefinition(): CardDefinition {
-  return { version: 1, background: { color: "#1F6FD1", image: "", fit: "cover" }, elements: [] };
+  return { version: 1, background: { color: "#1F6FD1", image: "", fit: "cover" }, outline: null, elements: [] };
 }
 
 /** Erste Vorlage im Aufbau einer Mainline-Karte, als Ausgangspunkt */
-export function starterDefinition(width: number, height: number): CardDefinition {
+export function starterDefinition(width: number, height: number, outline: CardOutline | null = null): CardDefinition {
   const m = 6;
   const w = width - 2 * m;
   return {
     version: 1,
     background: { color: "#1F6FD1", image: "", fit: "cover" },
+    outline,
     elements: [
       newElement("logo", { name: "Logo Kategorie", source: "category", x: m, y: m, width: w * 0.55, height: 22 }),
       newElement("text", {
@@ -370,6 +480,7 @@ export function parseDefinition(raw: unknown): CardDefinition {
       image: str(bg.image, ""),
       fit: oneOf(bg.fit, FITS, "cover"),
     },
+    outline: parseOutline(src.outline),
     elements,
   };
 }

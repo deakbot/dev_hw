@@ -4,15 +4,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import {
+  MAINLINE_SHORT_OUTLINE,
   applyOverrides,
+  defaultOutline,
   diffOverrides,
+  isPathData,
   newElement,
+  outlineFitHeight,
   parseDefinition,
   parseOverrides,
   resolveText,
   sampleData,
+  pointsToPath,
+  rectToPath,
   setOverride,
   starterDefinition,
+  svgSize,
   usedAssets,
 } from "../src/lib/card/model.ts";
 import { crc32, withDpi } from "../src/lib/card/png.ts";
@@ -158,4 +165,38 @@ test("Anpassung setzen: Abweichung bleibt, Rückkehr zur Vorlage entfernt sie", 
   // Anpassungen für Elemente einer anderen Vorlage bleiben stehen
   const kept = setOverride(def, { fremd: { x: 1 } }, "r", { y: 3 });
   assert.deepEqual(kept, { fremd: { x: 1 }, r: { y: 3 } });
+});
+
+test("Kontur: Mainline Short Card passt auf 108 × 109 mm, übersteht das Einlesen", () => {
+  const o = MAINLINE_SHORT_OUTLINE;
+  assert.ok(isPathData(o.path));
+  assert.equal(outlineFitHeight(o, 108, 109), null, "keine Verzerrung bei 108 × 109");
+  assert.equal(outlineFitHeight(o, 108, 165), 109, "Long-Card-Maße → Höhe 109 vorschlagen");
+  assert.equal(defaultOutline("short"), o);
+  assert.equal(defaultOutline("us_long"), null);
+  const def = starterDefinition(108, 109, o);
+  assert.deepEqual(parseDefinition(JSON.parse(JSON.stringify(def))), def);
+  assert.equal(starterDefinition(108, 165).outline, null);
+});
+
+test("Kontur einlesen: ungültige Werte → Rechteck (null)", () => {
+  const base = { name: "X", path: "M0 0H10V10Z", width: 10, height: 10 };
+  assert.equal(parseDefinition({}).outline, null, "alte Vorlagen ohne Kontur");
+  assert.deepEqual(parseDefinition({ outline: base }).outline, { ...base, x: 0, y: 0, evenOdd: false });
+  assert.equal(parseDefinition({ outline: { ...base, width: 0 } }).outline, null);
+  assert.equal(parseDefinition({ outline: { ...base, path: "M0 0<script>" } }).outline, null);
+  assert.equal(parseDefinition({ outline: { ...base, path: "L0 0" } }).outline, null, "muss mit M beginnen");
+  assert.equal(parseDefinition({ outline: { ...base, name: "" } }).outline.name, "Eigene Kontur");
+});
+
+test("SVG-Hilfen: Polygon, Rechteck, viewBox", () => {
+  assert.equal(pointsToPath("727 210.94 673 684, 631.8 252"), "M727 210.94L673 684L631.8 252Z");
+  assert.equal(pointsToPath("1 2"), "", "zu wenige Punkte");
+  assert.equal(pointsToPath("1 2 x 4"), "");
+  assert.equal(rectToPath(1, 2, 3, 4), "M1 2H4V6H1Z");
+  assert.equal(rectToPath(0, 0, 0, 4), "");
+  assert.deepEqual(svgSize("0 0 727 684", null, null), { x: 0, y: 0, w: 727, h: 684 });
+  assert.deepEqual(svgSize("10,5,100,50", "1", "1"), { x: 10, y: 5, w: 100, h: 50 });
+  assert.deepEqual(svgSize(null, "108mm", "109mm"), { x: 0, y: 0, w: 108, h: 109 });
+  assert.equal(svgSize("0 0 0 0", null, null), null);
 });

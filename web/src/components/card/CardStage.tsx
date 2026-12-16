@@ -88,6 +88,7 @@ export function CardStage({
     const oy = Math.round((stage.height() - H * scale) / 2);
 
     layer.destroyChildren();
+    const outline = spec.definition.outline;
     layer.add(new Konva.Rect({
       x: ox - 1,
       y: oy - 1,
@@ -95,12 +96,30 @@ export function CardStage({
       height: H * scale + 2,
       stroke: "#1F2833",
       strokeWidth: 1,
+      dash: outline ? [4, 4] : undefined,
       listening: false,
     }));
+    // Was über Umriss bzw. Kartenrand hinausragt, blass darunter
+    const ghost = buildCard(spec, data, images, { editing: false, clip: false });
+    ghost.setAttrs({ x: ox, y: oy, scaleX: scale, scaleY: scale, opacity: 0.18, listening: false });
+    layer.add(ghost);
     const card = buildCard(spec, data, images, { editing: true });
     card.position({ x: ox, y: oy });
     card.scale({ x: scale, y: scale });
     layer.add(card);
+    if (outline) {
+      layer.add(new Konva.Path({
+        data: outline.path,
+        x: ox - outline.x * (W / outline.width) * scale,
+        y: oy - outline.y * (H / outline.height) * scale,
+        scaleX: (W / outline.width) * scale,
+        scaleY: (H / outline.height) * scale,
+        stroke: "#8A97A8",
+        strokeWidth: 1,
+        strokeScaleEnabled: false,
+        listening: false,
+      }));
+    }
 
     const elementOf = (id: string) => spec.definition.elements.find((e) => e.id === id);
 

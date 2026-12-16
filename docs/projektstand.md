@@ -212,11 +212,12 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Der Editor merkt sich die letzte Sammlungsansicht (`lastCollectionSearch`): „Sammlung“, „Schließen“ und Löschen führen dorthin zurück, mit Filtern.
 - **Card Designer** (`/karten`, `/karten/<id>`), Dateien `routes/CardTemplatesPage.tsx`, `routes/CardTemplateEditorPage.tsx`, `components/card/`, Logik in `lib/card/`:
   - **Modell** (`lib/card/model.ts`, ohne Abhängigkeiten): Definition = Hintergrund (Farbe, Bild) + Elemente (Text, Bild, Logo, Fotobereich, TH-Flamme, Rechteck, Ellipse). Lage und Größe in mm, Schrift in pt, Drehung um die linke obere Ecke. Reihenfolge der Liste = Zeichenreihenfolge. `parseDefinition` füllt fehlende Werte auf und verwirft Unbekanntes.
+  - **Kontur** (`definition.outline`, `null` = Rechteck): SVG-Pfad mit eigener Größe (viewBox), wird auf die Kartengröße skaliert. Der Renderer schneidet die Karte darauf zu (Editor, Vorschau, Export); außerhalb bleibt PNG/WebP transparent. Mitgeliefert: **Mainline Short Card** (`MAINLINE_SHORT_OUTLINE`, Umriss aus dem Vorgängerprojekt `blister.svg` 727 × 684, gleichmäßig auf 108 mm skaliert und unten auf 109 mm verlängert, damit der Aufhänger nicht verzerrt). Neue Short-Card-Vorlagen starten damit. Eigene Kontur per SVG-Upload (`lib/card/outline.ts`: Pfade, Polygone, Rechtecke außerhalb von `<defs>`/`<clipPath>`, unsichtbare Gruppen übersprungen; SVG mit `transform` wird abgelehnt). Weicht das Seitenverhältnis ab, bietet das Panel „Kontur“ die passende Höhe an. Im Editor: Kontur als Linie, Überstand außerhalb blass.
   - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{marke}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber, Marke). Flamme nur bei TH (silber) und STH (gold).
   - **Anpassungen je Release** (`card_overrides`): nur Abweichungen je Element-ID (`x`, `y`, `width`, `height`, `rotation`, `visible`, `text`), `diffOverrides`/`applyOverrides`. Duplizierte Vorlagen behalten die Element-IDs, damit Anpassungen beim Vorlagenwechsel passen.
   - **Renderer** (`lib/card/render.ts`): baut die Karte imperativ als Konva-Gruppe in mm. Derselbe Code für Editor, Vorschau und Export. Bilder werden vorab geladen (Cache ohne File-Token im Schlüssel), Schriften über `document.fonts.load`.
   - **Editor:** links Ebenen (Sichtbarkeit, Sperre, Reihenfolge, Duplizieren, Löschen), Mitte Zeichenfläche (Ziehen mit Fangen an Rand und Mitte, Griffe für Größe und Drehung, Zoom), rechts Eigenschaften bzw. Vorlage und Hintergrund. Beispiel: Musterwerte mit Status-Umschalter oder ein echtes Release. Rückgängig/Wiederholen (`hooks/useHistory.ts`), Tastatur: Pfeile 0,5 mm (Umschalt 5 mm), Entf, Strg+D, Strg+Z. Rückfrage bei ungespeicherten Änderungen.
-  - Neue Vorlage startet mit dem Aufbau einer Mainline-Karte (`starterDefinition`). Maße je Kartentyp sind Richtwerte (`CARD_SIZES`). **Duplizieren** kopiert Definition und Bilder (für den nächsten Jahrgang).
+  - Neue Vorlage startet mit dem Aufbau einer Mainline-Karte (`starterDefinition`). Maße je Kartentyp sind Richtwerte (`CARD_SIZES`, Short Card 108 × 109 mm nachgemessen). **Duplizieren** kopiert Definition und Bilder (für den nächsten Jahrgang).
   - Bilder der Vorlage werden sofort hochgeladen (`assets+`), beim Speichern fliegen ungenutzte raus (`assets-`). Speichern erzeugt die Vorschau der Vorlage (WebP, 4 px/mm).
   - **Export** (`lib/card/export.ts`): PNG mit 300 dpi samt pHYs-Chunk (`lib/card/png.ts`), PDF mit pdf-lib, Seite exakt in mm, Karte als 300-dpi-Bild.
   - **Karte je Release** (`/release/<id>/karte`, Datei `routes/ReleaseCardPage.tsx`): Vorlage (eigene, sonst die der Serie) mit den Daten des Releases. Anpassbar nur Lage, Größe, Drehung, Sichtbarkeit und Text je Element (Inspector im Modus `release`). Der Verlauf hält nur die Anpassungen, `setOverride` rechnet jede Änderung ein (gleich der Vorlage = Anpassung fällt weg). Die Vorlage kommt live aus der Abfrage, Änderungen daran erscheinen sofort. Angepasste Elemente sind in den Ebenen markiert und lassen sich einzeln oder alle zurücksetzen. Export PNG/PDF wie im Vorlagen-Editor, Rückfrage bei ungespeicherten Änderungen. Speichern schreibt `card_overrides` (leer = `null`) und erzeugt danach die Vorschau.
@@ -229,7 +230,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
     - Sammelläufe zeigen den Fortschritt als Toast („Kartenvorschauen: 3 von 12“) und laden jede Vorlage nur einmal.
   - Welche Releases betroffen sind, steht als PocketBase-Filter in `lib/card/filters.ts` (ohne Abhängigkeiten, vom E2E-Test direkt importiert). Nur Releases mit Vorlage oder alter Vorschau.
   - Gemeinsame Hooks beider Editoren: `components/card/hooks.ts` (`useCardImages`, `useCardKeys`).
-  - Tests: `web/tests/card.test.mjs` (9 Unit-Tests: Platzhalter, Einlesen, Anpassungen, `setOverride`, pHYs/CRC, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
+  - Tests: `web/tests/card.test.mjs` (12 Unit-Tests: Platzhalter, Einlesen, Anpassungen, `setOverride`, pHYs/CRC, Kontur und SVG-Hilfen, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -268,6 +269,15 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 5. ~~**Card Designer**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Card Designer“)
    - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (erledigt, im Browser bestätigt)
    - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (erledigt, im Browser bestätigt)
+   - **Teil 3: Mainline Short Card nach dem Vorgängerprojekt** (`firebase/`, Analyse am 16.12.2026) ← in Arbeit
+     1. ~~Kartenkontur, Short Card 108 × 109 mm~~ (erledigt)
+     2. Fangen: gedrehte Elemente, Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern
+     3. Skew je Element (Nr. in Serie im Band, z. B. 3/5)
+     4. Element „Form“ (Bandform je Jahrgang aus SVG). Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`)
+     5. Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
+     6. Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
+     7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
+     8. Startvorlage „Mainline Short Card“ aus den alten Grafiken
 6. **Produktion** ← als Nächstes
    - `./deploy.sh` auf dem Host
    - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
@@ -275,7 +285,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 7. Danach: Statistik/Dashboard, Export/Backup aus der App (optional)
 
 ### Offene Punkte
-- Maße der Kartentypen (US Long, International, Short …) einmal nachmessen. Die Vorlagen speichern mm.
+- Maße der Kartentypen (US Long, International …) einmal nachmessen. Die Vorlagen speichern mm. Short Card: 108 × 109 mm.
+- Der Ordner `firebase/` (Vorgängerprojekt, 450 MB samt `.next`-Cache und `.env.local`) liegt nur lokal und wird nicht eingecheckt.
 - Die Akzentfarbe ist vorläufig Elektroblau. In den Entwürfen ist sie über „Tweaks“ umschaltbar.
 - Kartenvorschauen entstehen im Browser (Konva braucht einen Canvas). Änderungen direkt im Admin-UI von PocketBase lösen keine neue Vorschau aus; dann im Card Designer „Alle Vorschauen erneuern“.
 - Code-Splitting: Das Haupt-Bundle liegt bei rund 990 kB (Base UI, React Hook Form, Zod, Release-Editor). Der Card Designer wird bereits per `lazyRouteComponent` nachgeladen, die anderen Editoren könnten folgen.

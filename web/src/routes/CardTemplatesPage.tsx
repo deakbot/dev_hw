@@ -6,7 +6,7 @@ import { Copy, LayoutTemplate, Plus, RefreshCw } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { usageText } from "@/lib/masterdata";
 import { CARD_TYPES } from "@/lib/releases";
-import { CARD_SIZES, starterDefinition } from "@/lib/card/model";
+import { CARD_SIZES, defaultOutline, starterDefinition } from "@/lib/card/model";
 import {
   duplicateTemplate,
   templatesQuery,
@@ -176,7 +176,7 @@ function NewTemplateDialog({ onClose }: { onClose: () => void }) {
         years: years.trim(),
         width_mm: size.width,
         height_mm: size.height,
-        definition: starterDefinition(size.width, size.height),
+        definition: starterDefinition(size.width, size.height, defaultOutline(cardType)),
       }),
     onSuccess: (t) => {
       queryClient.invalidateQueries({ queryKey: ["card_templates"] });

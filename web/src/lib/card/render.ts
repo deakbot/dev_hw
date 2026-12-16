@@ -12,6 +12,7 @@ import {
   resolveText,
   type CardData,
   type CardElement,
+  type CardOutline,
   type CardSpec,
   type Fit,
   type LogoSource,
@@ -98,22 +99,34 @@ export async function loadCardImages(
 export interface BuildOptions {
   /** Editor: Elemente ziehbar, leere Bild- und Logo-Rahmen sichtbar */
   editing: boolean;
+  /** false: nicht auf Umriss bzw. Kartenrand zuschneiden (Editor zeigt Überstand blass) */
+  clip?: boolean;
 }
 
 export const FLAME_COLOR = { th: "#C9CED6", sth: "#E8B931" } as const;
 const FLAME_PATH = "M12 5c2 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-4 0-7z";
 const HINT = "#8A97A8";
 
+/** Umriss als Path2D in mm, auf die Kartengröße skaliert */
+export function outlinePath(o: CardOutline, width: number, height: number): Path2D {
+  const p = new Path2D();
+  p.addPath(new Path2D(o.path), new DOMMatrix().scale(width / o.width, height / o.height).translate(-o.x, -o.y));
+  return p;
+}
+
 /** Karte als Konva-Gruppe in mm (0,0 = linke obere Ecke der Karte) */
 export function buildCard(spec: CardSpec, data: CardData, images: CardImages, opts: BuildOptions): Konva.Group {
   const { width, height, definition: def } = spec;
-  const card = new Konva.Group({
-    name: "card",
-    clipX: 0,
-    clipY: 0,
-    clipWidth: width,
-    clipHeight: height,
-  });
+  const card = new Konva.Group({ name: "card" });
+  if (opts.clip !== false) {
+    if (def.outline) {
+      const path = outlinePath(def.outline, width, height);
+      const rule: CanvasFillRule = def.outline.evenOdd ? "evenodd" : "nonzero";
+      card.clipFunc(() => [path, rule]);
+    } else {
+      card.clip({ x: 0, y: 0, width, height });
+    }
+  }
 
   card.add(new Konva.Rect({ width, height, fill: def.background.color || "#FFFFFF", listening: false }));
   const bg = def.background.image ? images.assets[def.background.image] : undefined;

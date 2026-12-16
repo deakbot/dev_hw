@@ -15,3 +15,6 @@ web/dist/
 
 # macOS
 .DS_Store
+
+# Vorgängerprojekt (nur lokal, enthält .env.local)
+firebase/
