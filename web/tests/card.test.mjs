@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import {
   MAINLINE_SHORT_OUTLINE,
+  SHAPE_PRESETS,
   applyOverrides,
   defaultOutline,
   diffOverrides,
@@ -13,7 +14,10 @@ import {
   outlineFitHeight,
   parseDefinition,
   parseOverrides,
+  placeSvgShape,
+  resolveColor,
   resolveText,
+  shapeFromPreset,
   sampleData,
   pointsToPath,
   rectToPath,
@@ -216,6 +220,74 @@ test("SVG-Hilfen: Polygon, Rechteck, viewBox", () => {
   assert.deepEqual(svgSize("10,5,100,50", "1", "1"), { x: 10, y: 5, w: 100, h: 50 });
   assert.deepEqual(svgSize(null, "108mm", "109mm"), { x: 0, y: 0, w: 108, h: 109 });
   assert.equal(svgSize("0 0 0 0", null, null), null);
+});
+
+// ---------------------------------------------------------------------------
+// Formen und Farben der Serie
+// ---------------------------------------------------------------------------
+
+test("Farbquelle: Serie, wenn gesetzt, sonst die feste Farbe", () => {
+  const series = { band: "#1D1D1B", text: "", pattern: "" };
+  assert.equal(resolveColor("#FFFFFF", "series_band", series), "#1D1D1B");
+  assert.equal(resolveColor("#FFFFFF", "series_text", series), "#FFFFFF", "Serie ohne Schriftfarbe");
+  assert.equal(resolveColor("#FFFFFF", "fixed", series), "#FFFFFF");
+  assert.deepEqual(sampleData().series, { band: "", text: "", pattern: "" });
+});
+
+test("Form einlesen: Standardwerte, ungültiger Pfad, Farbquelle", () => {
+  const def = parseDefinition({
+    elements: [
+      { type: "shape", id: "a", path: "M727 238.69V733.73H661V244.69Z", pathX: 661, pathY: 238.69, pathWidth: 66, pathHeight: 495.04, fillSource: "series_band", pattern: true, patternFit: "card" },
+      { type: "shape", id: "b", path: "M0 0<script>", pathWidth: 10, pathHeight: 10, fillSource: "quatsch", patternFit: "quatsch" },
+      { type: "shape", id: "c", path: "M0 0H1V1Z", pathWidth: 0, pathHeight: 1 },
+      { type: "text", id: "d" },
+    ],
+  });
+  const [a, b, c, d] = def.elements;
+  assert.equal(a.fillSource, "series_band");
+  assert.equal(a.patternFit, "card");
+  assert.equal(a.pattern, true);
+  assert.equal(a.pathX, 661);
+  assert.equal(b.path, "", "kaputter Pfad → keine Form");
+  assert.equal(b.fillSource, "fixed");
+  assert.equal(b.patternFit, "cover");
+  assert.equal(c.path, "", "Ausschnitt ohne Breite → keine Form");
+  assert.equal(c.pathWidth, 100);
+  assert.equal(d.fillSource, "fixed", "alte Texte bleiben fest gefärbt");
+  const shape = newElement("shape");
+  assert.deepEqual(parseDefinition(JSON.parse(JSON.stringify({ elements: [shape] }))).elements[0], shape);
+});
+
+test("Formvorlagen: gültige Pfade, Bänder bis zur Unterkante der Short Card", () => {
+  for (const p of SHAPE_PRESETS) {
+    assert.ok(isPathData(p.path), p.value);
+    // Alle Koordinaten des Pfads liegen in der umschließenden Box
+    const n = p.path.match(/-?\d+(\.\d+)?/g).map(Number);
+    assert.ok(n.every((v) => v >= Math.min(p.x, p.y) - 0.01 && v <= Math.max(p.x + p.width, p.y + p.height) + 0.01), p.value);
+  }
+  const band = shapeFromPreset(SHAPE_PRESETS.find((p) => p.value === "band_2024"), 108);
+  assert.equal(band.fillSource, "series_band");
+  assert.equal(band.x, 98.2);
+  assert.equal(band.y, 35.5);
+  assert.equal(band.width, 9.8);
+  assert.equal(Math.round((band.y + band.height) * 10) / 10, 109, "endet an der Unterkante");
+  const tab = shapeFromPreset(SHAPE_PRESETS.find((p) => p.value === "tab_2024"), 108);
+  assert.deepEqual([tab.x, tab.y, tab.width, tab.height], [91.2, 16.4, 16.8, 6], "Reiter wie series-number-2024.png");
+  assert.equal(tab.fillSource, "fixed");
+});
+
+test("Form aus SVG: Kartenraster an ihre Stelle, sonst im Rahmen mit Seitenverhältnis", () => {
+  const card = { width: 108, height: 109 };
+  const frame = { x: 10, y: 20, width: 30 };
+  // 2024_collection.svg: viewBox 727 × 684, Band rechts
+  assert.deepEqual(
+    placeSvgShape({ x: 0, y: 0, width: 727, height: 684 }, { x: 661, y: 238.69, width: 66, height: 445.31 }, card, frame),
+    { x: 98.2, y: 35.5, width: 9.8, height: 66.2 },
+  );
+  // Symbol 24 × 24 mit Form 12 × 6
+  assert.deepEqual(placeSvgShape({ x: 0, y: 0, width: 24, height: 12 }, { x: 6, y: 3, width: 12, height: 6 }, card, frame), {
+    x: 10, y: 20, width: 30, height: 15,
+  });
 });
 
 // ---------------------------------------------------------------------------

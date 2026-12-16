@@ -24,7 +24,7 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 | Ebene | Felder | Beispiele zur Orientierung |
 |---|---|---|
 | **Kategorie / Linie** | Name, **Logo**, Farbe, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
-| **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
+| **Serie** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Serie (z. B. 5 oder 10), Standard-Kartenvorlage, für die Karte Bandfarbe, Schriftfarbe und Bandhintergrund (optional), Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
 | **Unterserie** | Name, **Logo**, Serie, Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
 | **Lizenzgeber** | Name, **Logo**, Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
 | **Marke** | Name, **Logo**, Lizenzgeber, Notiz | „Batman: Classic TV Series“ (DC), Spider-Man (Marvel), Fast & Furious |

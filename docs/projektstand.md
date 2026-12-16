@@ -102,7 +102,7 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `owner` | Auth-Collection mit genau einem Datensatz, Passwort-Login aus. Token gilt 30 Tage |
 | `auth_state` | TOTP-Secret, Stellen, letzter Schritt, Fehlversuche, Sperre (nur Superuser) |
 | `categories` | Name, **logo**, Farbe, Sortierung, Notiz |
-| `series` | Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz |
+| `series` | Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz, für die Karte: `band_color`, `text_color` (#RRGGBB oder leer), `band_pattern` (Bandhintergrund, geschützt) |
 | `subseries` | Name, **logo**, Serie, Jahr, Notiz |
 | `licensors` | Lizenzgeber: Name, **logo**, Sortierung, Notiz |
 | `brands` | Marke: Name, **logo**, Lizenzgeber (Pflicht), Notiz. Name eindeutig je Lizenzgeber |
@@ -212,6 +212,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Der Editor merkt sich die letzte Sammlungsansicht (`lastCollectionSearch`): „Sammlung“, „Schließen“ und Löschen führen dorthin zurück, mit Filtern.
 - **Card Designer** (`/karten`, `/karten/<id>`), Dateien `routes/CardTemplatesPage.tsx`, `routes/CardTemplateEditorPage.tsx`, `components/card/`, Logik in `lib/card/`:
   - **Modell** (`lib/card/model.ts`, ohne Abhängigkeiten): Definition = Hintergrund (Farbe, Bild) + Elemente (Text, Bild, Logo, Fotobereich, TH-Flamme, Rechteck, Ellipse). Lage und Größe in mm, Schrift in pt, Drehung um die linke obere Ecke. **Neigung** (`skewX`/`skewY` in Grad, ±60°, Richtung wie CSS: Neigung Y −3° hebt die rechte Seite) um die Mitte des Rahmens; geneigt wird nur der Inhalt (eigene Konva-Gruppe), Rahmen, Transformer und Fangen bleiben gerade. Nur in der Vorlage einstellbar, nicht als Anpassung je Release. Reihenfolge der Liste = Zeichenreihenfolge. `parseDefinition` füllt fehlende Werte auf und verwirft Unbekanntes.
+  - **Form** (Element `shape`): SVG-Pfad mit Ausschnitt (`pathX/Y/Width/Height`), auf den Rahmen gestreckt; Kontur bleibt überall gleich dick (Path2D direkt gezeichnet). Vorlagen (`SHAPE_PRESETS`, Raster 727 = Kartenbreite): Serienband 2021 (breiter Kopf) und 2024 (schmal), bis zur Unterkante der Short Card verlängert; Reiter für die Kollektionsnr. 2017 (orange), 2018–2022 (weiß), 2020 (orange mit Balken), 2023 (blau), 2024 (weiß), aus den alten PNGs nachgezeichnet. Einfügen über „Element → Form aus Vorlage“ an die richtige Stelle, im Inspector austauschbar. Eigene Form per SVG (`shapeFromSvg` in `lib/card/outline.ts`, alle Flächen werden eine Form): Hat die viewBox etwa das Seitenverhältnis der Karte (±15 %), kommt die Form an ihre Stelle (Kartenraster wie im Vorgängerprojekt), sonst in den bisherigen Rahmen mit ihrem Seitenverhältnis.
+  - **Farbquelle** bei Form und Text: fest, Bandfarbe oder Schriftfarbe der Serie (`resolveColor`). Hat die Serie keine Farbe, gilt die feste als Ersatz. **Bandhintergrund**: Schalter an der Form, das Bild der Serie wird auf die Form zugeschnitten, einpassen wie ein Bild oder „wie auf der Karte“ (Bild in Kartenbreite an der Kartenecke, passt für SVGs im Kartenraster wie `customShapes/2024/batman.svg`; nur für Formen ohne Drehung sinnvoll). Farben und Bandhintergrund pflegt man in den Stammdaten der Serie; die Musterwerte im Editor haben keine, dort gilt die feste Farbe (echtes Release als Beispiel wählen).
   - **Kontur** (`definition.outline`, `null` = Rechteck): SVG-Pfad mit eigener Größe (viewBox), wird auf die Kartengröße skaliert. Der Renderer schneidet die Karte darauf zu (Editor, Vorschau, Export); außerhalb bleibt PNG/WebP transparent. Mitgeliefert: **Mainline Short Card** (`MAINLINE_SHORT_OUTLINE`, Umriss aus dem Vorgängerprojekt `blister.svg` 727 × 684, die abgerundeten unteren Ecken aus `blister.png` nachgemessen (Bézier, rechts etwas größer als links), gleichmäßig auf 108 mm skaliert und unten auf 109 mm verlängert, damit der Aufhänger nicht verzerrt). Neue Short-Card-Vorlagen starten damit. Eigene Kontur per SVG-Upload (`lib/card/outline.ts`: Pfade, Polygone, Rechtecke außerhalb von `<defs>`/`<clipPath>`, unsichtbare Gruppen übersprungen; SVG mit `transform` wird abgelehnt). Weicht das Seitenverhältnis ab, bietet das Panel „Kontur“ die passende Höhe an. Im Editor: Kontur als Linie, Überstand außerhalb blass.
   - Platzhalter in Texten: `{modellname}`, `{serie}`, `{unterserie}`, `{nr_in_serie}`, `{kollektionsnr}`, `{toy_nr}`, `{jahr}`, `{kategorie}`, `{lizenzgeber}`, `{marke}`, `{case}`, `{assortment}`, `{farbe}`. Logos über das Element „Logo“ mit Quelle (Kategorie, Serie, Unterserie, Lizenzgeber, Marke). Flamme nur bei TH (silber) und STH (gold).
   - **Anpassungen je Release** (`card_overrides`): nur Abweichungen je Element-ID (`x`, `y`, `width`, `height`, `rotation`, `visible`, `text`), `diffOverrides`/`applyOverrides`. Duplizierte Vorlagen behalten die Element-IDs, damit Anpassungen beim Vorlagenwechsel passen.
@@ -226,12 +228,12 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - **Kartenvorschau automatisch** (`card_preview`, WebP mit 6 px/mm): `lib/card/preview.ts` rendert Vorlage + Anpassungen + Daten und speichert die Datei; ohne Vorlage wird eine alte Vorschau entfernt (Galerie zeigt dann den Platzhalter). Das Modul zieht Konva nach sich und wird nur per `import()` geladen. Auslöser über `lib/cardRefresh.ts` (Haupt-Bundle, Läufe nacheinander):
     - Release gespeichert, Exemplar-Fotos geändert, Exemplar mit Fotos gelöscht → `refreshCard` still im Hintergrund, Hinweis nur bei Fehler
     - Vorlage gespeichert → alle Releases mit dieser Vorlage (eigene oder über die Serie)
-    - Stammdaten gespeichert (Name, Logo, bei Serien die Kartenvorlage) von Kategorie, Serie, Unterserie, Lizenzgeber, Marke → alle Releases, die darauf verweisen
+    - Stammdaten gespeichert (Name, Logo, bei Serien Kartenvorlage, Band- und Schriftfarbe, Bandhintergrund) von Kategorie, Serie, Unterserie, Lizenzgeber, Marke → alle Releases, die darauf verweisen
     - Card Designer: „Alle Vorschauen erneuern“
     - Sammelläufe zeigen den Fortschritt als Toast („Kartenvorschauen: 3 von 12“) und laden jede Vorlage nur einmal.
   - Welche Releases betroffen sind, steht als PocketBase-Filter in `lib/card/filters.ts` (ohne Abhängigkeiten, vom E2E-Test direkt importiert). Nur Releases mit Vorlage oder alter Vorschau.
   - Gemeinsame Hooks beider Editoren: `components/card/hooks.ts` (`useCardImages`, `useCardKeys`).
-  - Tests: `web/tests/card.test.mjs` (18 Unit-Tests: Platzhalter, Einlesen, Neigung, Anpassungen, `setOverride`, pHYs/CRC, Kontur und SVG-Hilfen, Fangen, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (4 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases).
+  - Tests: `web/tests/card.test.mjs` (22 Unit-Tests: Platzhalter, Einlesen, Neigung, Anpassungen, `setOverride`, pHYs/CRC, Kontur und SVG-Hilfen, Formen und Farbquelle, Fangen, läuft mit `npm test`), `pocketbase/tests/cards.e2e.mjs` (5 Tests: Bilder und Vorschau per multipart, Löschsperre, Anpassungen und `card_preview` am Release, Filter für betroffene Releases, Farben und Bandhintergrund der Serie).
 - **Angepasst an Design B** (Lyra ist dichter: 12 px, 32 px hoch): Button (14 px, Standard 36 px, `lg` 44 px), Input, InputGroup, Select, Combobox, Textarea (14 px, 36 px, Grund `card`), Table (14 px, Kopf in `label-caps`, Zellen 12 px Innenabstand), Badge (Status-Varianten). Beim erneuten `shadcn add` dieser Komponenten gehen die Anpassungen verloren.
 
 ---
@@ -248,13 +250,14 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
 - [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). Im Browser bestätigt am 15.12.2026: Galerie/Tabelle, Filter samt Zurück im Browser, Platzhalter-Karte, Rückkehr aus dem Editor mit Filtern
-- [x] Datenmodell (4 Migrationen, hoch und runter getestet)
+- [x] Datenmodell (6 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
 - [x] Card Designer, Teil 1: Vorlagen-Editor mit Export (im Browser bestätigt am 16.12.2026: Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG und PDF, Speichern, Duplizieren, Löschsperre)
 - [x] Card Designer, Teil 2: Karte je Release mit Anpassungen, `card_preview` automatisch (im Browser bestätigt am 16.12.2026: Vorschau nach dem Speichern in Editor und Galerie, Anpassungen samt Zurücksetzen, Foto auf der Karte, Erneuern nach Vorlagen- und Logo-Änderung, Platzhalter ohne Vorlage)
 - [x] Card Designer, Teil 3, Schritte 1 bis 3: Kontur der Mainline Short Card, Fangen an Elementen und Kontur, Neigung je Element (im Browser bestätigt am 16.12.2026)
+- [x] Card Designer, Teil 3, Schritt 4: Element „Form“ mit Vorlagen für Serienband und Reiter, Farben und Bandhintergrund an der Serie (Migration 6, Rendern im Headless-Browser geprüft; Bestätigung im Browser steht aus)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -275,8 +278,8 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
      1. ~~Kartenkontur, Short Card 108 × 109 mm, untere Ecken abgerundet wie `blister.png`~~ (erledigt, im Browser bestätigt am 16.12.2026: Short Card 108 × 109 mm, abgerundete untere Ecken)
      2. ~~Fangen: gedrehte Elemente (umschließende Box, entschieden am 16.12.2026), Kanten anderer Elemente und der Kontur, auch beim Größe-Ändern; Cmd/Strg setzt das Fangen aus (statt Alt, das in Konva „von der Mitte aus skalieren“ ist)~~ (erledigt, im Browser bestätigt am 16.12.2026: an anderen Elementen, Serienname bei −90° an Kanten, Eckgriff an der Aufhänger-Kante, Cmd setzt das Fangen aus)
      3. ~~Skew je Element (Nr. in Serie im Band, z. B. 3/5)~~ (erledigt, im Browser bestätigt am 16.12.2026: Neigung X/Y im Inspector)
-     4. ← als Nächstes: Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs
-     5. Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
+     4. ~~Element „Form“ (Vektorform aus SVG, Farbe fest oder aus der Serie): Bandform je Jahrgang, Bandfarbe, Schriftfarbe und Bandhintergrund je Serie (neue Felder an `series`). Ebenso der Reiter für die Kollektionsnr. oben rechts (Farbe je Jahrgang) statt der alten PNGs~~ (umgesetzt am 16.12.2026, im Browser zu bestätigen: Form aus Vorlage einfügen, eigenes SVG, Serie mit Farben und Bandhintergrund, Vorschau nach dem Speichern der Serie)
+     5. ← als Nächstes: Logos dynamisch: Höhe fest, Breite aus dem Logo, darf über das Band hinausragen
      6. Nachrücken: ohne Lizenzlogo rückt das Serienlogo nach oben
      7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
      8. Startvorlage „Mainline Short Card“ aus den alten Grafiken, mit Reiter und {kollektionsnr} oben rechts (heute liegt die Kollektionsnr. der Startvorlage im ausgeschnittenen Bereich)
@@ -304,10 +307,10 @@ Next.js 14 + Firebase, liegt nur lokal (`.gitignore`). Karten-Grafiken in `fireb
 |---|---|---|
 | Kartenumriss | `blister.svg` (unten eckig), **`blister.png` (unten abgerundet, maßgeblich)** | `MAINLINE_SHORT_OUTLINE` (Schritt 1) |
 | Hintergrund | je Jahrgang hochgeladen, Verlauf `#0b80cc` → `#63b5ee` | Hintergrund der Vorlage |
-| Serienband rechts, senkrecht | `2021_collection.svg` (breiter Kopf, Oberkante ca. −11°), `2024_collection.svg` (schmal, ca. −5°). Weißes Polygon, eingefärbt durch Ersetzen von `fill="#fff"` | Schritt 4: Form je Jahrgang, Farbe aus der Serie |
-| Bandhintergrund je Serie | `customShapes/2024/batman*.svg` (Muster im Band; die Form ändert sich nur je Jahrgang, nicht je Serie) | Schritt 4: Bandhintergrund an der Serie |
+| Serienband rechts, senkrecht | `2021_collection.svg` (breiter Kopf, Oberkante ca. −11°), `2024_collection.svg` (schmal, ca. −5°). Weißes Polygon, eingefärbt durch Ersetzen von `fill="#fff"` | Vorlagen `band_2021`, `band_2024` (Element „Form“, Farbe aus der Serie) |
+| Bandhintergrund je Serie | `customShapes/2024/batman*.svg` (Muster im Band; die Form ändert sich nur je Jahrgang, nicht je Serie) | `series.band_pattern`, Form mit „Bandhintergrund der Serie“, einpassen „wie auf der Karte“ |
 | Im Band | Nr. in Serie oben (`skewY`, Standard −3°), Logo (x/y/B/H/Skalierung in %), Serienname senkrecht (−90°) | Schritte 3, 5, 6 |
-| Reiter oben rechts (Kollektionsnr.) | `series-number-<jahr>.png`: 2017 orange, 2018/19/21/22 und `series-number.png` weiß (identisch), 2020 orange mit Balken nach links, 2023 blau, 2024 weiß. 2017–2022: 727 × 767 px (Reiter ca. 17,7 × 7 mm, nur ~170 dpi), 2020/23/24: 1515 × 1421 px (2023/24: X 91,3 · Y 16,4 · B 16,7 · H 6,0 mm) | Schritt 4 als Vektorform, Schritt 8 in der Startvorlage |
+| Reiter oben rechts (Kollektionsnr.) | `series-number-<jahr>.png`: 2017 orange, 2018/19/21/22 und `series-number.png` weiß (identisch), 2020 orange mit Balken nach links, 2023 blau, 2024 weiß. 2017–2022: 727 × 767 px (Reiter ca. 17,7 × 7 mm, nur ~170 dpi), 2020/23/24: 1515 × 1421 px (2023/24: X 91,3 · Y 16,4 · B 16,7 · H 6,0 mm) | Vorlagen `tab_2017` … `tab_2024` (Element „Form“), Schritt 8 in der Startvorlage |
 | TH/STH | `th.webp`, `sth.webp` (Kreis mit Flamme, silber/gold) | evtl. statt der gezeichneten Flamme |
 | Schrift | TT Supermolot Condensed (Medium für Nummern, Bold für Namen, DemiBold Italic für den Modellnamen) | kostenpflichtig → freie, gleich aussehende Schrift (Schritt 7) |
 

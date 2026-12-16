@@ -178,3 +178,29 @@ test("Kartenvorschauen: betroffene Releases finden (Vorlage, Serie, Stammdaten)"
   for (const t of [t1, t2]) assert.equal((await del("card_templates", t.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);
 });
+
+test("Serie: Bandfarbe, Schriftfarbe und Bandhintergrund für die Karte", async () => {
+  const cat = await create("categories", { name: "Mainline Band" });
+  const ser = await create("series", { name: "Batman", category: cat.id, year: 2024, band_color: "#1D1D1B", text_color: "#FDCD00" });
+  assert.equal(ser.band_color, "#1D1D1B");
+  assert.equal(ser.text_color, "#FDCD00");
+
+  // Nur #RRGGBB oder leer
+  const bad = await api("PATCH", `/api/collections/series/records/${ser.id}`, { band_color: "gelb" });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.data.data.band_color);
+  const empty = await api("PATCH", `/api/collections/series/records/${ser.id}`, { text_color: "" });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.data.text_color, "");
+
+  // Bandhintergrund als SVG, geschützt wie die Logos
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 495"><rect width="6" height="495" fill="#FDCD00"/></svg>');
+  const up = await multipart("PATCH", `/api/collections/series/records/${ser.id}`, {}, [["band_pattern", "batman.svg", "image/svg+xml", svg]]);
+  assert.equal(up.status, 200, JSON.stringify(up.data));
+  assert.match(up.data.band_pattern, /^batman_\w+\.svg$/);
+  const file = await fetch(`${BASE}/api/files/series/${ser.id}/${up.data.band_pattern}`);
+  assert.equal(file.status, 404);
+
+  assert.equal((await del("series", ser.id)).status, 204);
+  assert.equal((await del("categories", cat.id)).status, 204);
+});

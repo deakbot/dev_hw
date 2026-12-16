@@ -20,6 +20,12 @@ export type FieldDef = {
   | { kind: "relation"; collection: string }
 );
 
+export interface ImageDef {
+  name: string;
+  label: string;
+  hint: string;
+}
+
 export interface ColumnDef {
   /** Feldname im Datensatz */
   key: string;
@@ -35,6 +41,8 @@ export interface Area {
   singular: string;
   group: (typeof AREA_GROUPS)[number];
   logo: boolean;
+  /** weitere Bilder neben dem Logo (Dateifelder) */
+  images?: ImageDef[];
   sort: string;
   expand?: string;
   columns: ColumnDef[];
@@ -79,6 +87,7 @@ export const AREAS: Area[] = [
       { key: "category", label: "Kategorie", kind: "relation" },
       { key: "year", label: "Jahr", kind: "mono" },
       { key: "size", label: "Modelle", kind: "mono" },
+      { key: "band_color", label: "Band", kind: "color" },
       { key: "card_template", label: "Kartenvorlage", kind: "relation" },
     ],
     fields: [
@@ -87,7 +96,16 @@ export const AREAS: Area[] = [
       YEAR,
       { name: "size", label: "Modelle in Serie", kind: "number", min: 0, max: 1000 },
       { name: "card_template", label: "Kartenvorlage", kind: "relation", collection: "card_templates", wide: true },
+      { name: "band_color", label: "Bandfarbe", kind: "color" },
+      { name: "text_color", label: "Schriftfarbe", kind: "color" },
       NOTE,
+    ],
+    images: [
+      {
+        name: "band_pattern",
+        label: "Bandhintergrund",
+        hint: "Muster im Serienband, PNG oder SVG, max. 5 MB. Die Vorlage schneidet es auf die Bandform zu. Ohne Farben und Muster gilt die Vorlage.",
+      },
     ],
   },
   {

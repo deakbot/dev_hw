@@ -10,6 +10,10 @@ export const PT_MM = 25.4 / 72;
 export type Fit = "contain" | "cover" | "stretch";
 export type LogoSource = "category" | "series" | "subseries" | "licensor" | "brand";
 export type CardStatus = "normal" | "th" | "sth" | "chase" | "limited";
+/** Woher eine Farbe kommt: fest aus der Vorlage oder von der Serie (feste Farbe als Ersatz) */
+export type ColorSource = "fixed" | "series_band" | "series_text";
+/** Lage des Bandhintergrunds: im Rahmen wie ein Bild oder wie auf der ganzen Karte */
+export type PatternFit = Fit | "card";
 
 export interface ElementBase {
   id: string;
@@ -48,6 +52,7 @@ export interface TextElement extends ElementBase {
   /** Schrift verkleinern, bis der Text in den Rahmen passt */
   shrink: boolean;
   fill: string;
+  fillSource: ColorSource;
   align: "left" | "center" | "right";
   verticalAlign: "top" | "middle" | "bottom";
   /** pt */
@@ -101,7 +106,34 @@ export interface EllipseElement extends ElementBase {
   strokeWidth: number;
 }
 
+/**
+ * Vektorform aus einem SVG-Pfad (Serienband, Reiter …). Der Pfad hat eigene
+ * Einheiten; der Ausschnitt pathX/pathY/pathWidth/pathHeight wird auf den
+ * Rahmen gestreckt.
+ */
+export interface ShapeElement extends ElementBase {
+  type: "shape";
+  /** Herkunft, z. B. „Serienband 2024“ oder der Dateiname */
+  shapeName: string;
+  /** SVG-Pfaddaten (d), "" = noch keine Form */
+  path: string;
+  pathX: number;
+  pathY: number;
+  pathWidth: number;
+  pathHeight: number;
+  evenOdd: boolean;
+  fill: string;
+  fillSource: ColorSource;
+  stroke: string;
+  /** mm, 0 = keine Kontur */
+  strokeWidth: number;
+  /** Bandhintergrund der Serie in die Form legen */
+  pattern: boolean;
+  patternFit: PatternFit;
+}
+
 export type CardElement =
+  | ShapeElement
   | TextElement
   | ImageElement
   | LogoElement
@@ -176,18 +208,38 @@ export const LOGO_SOURCES: { value: LogoSource; label: string; placeholder: stri
   { value: "brand", label: "Marke", placeholder: "{logo_marke}" },
 ];
 
+/** Gestaltung aus der Serie: Farben als #RRGGBB, Bandhintergrund als URL ("" = keine Angabe) */
+export interface SeriesStyle {
+  band: string;
+  text: string;
+  pattern: string;
+}
+
 /** Inhalt einer Karte: Texte, Status, Bilder als URL ("" = keins) */
 export interface CardData {
   fields: Partial<Record<PlaceholderKey, string>>;
   status: CardStatus;
   logos: Partial<Record<LogoSource, string>>;
   photo: string;
+  series: SeriesStyle;
 }
 
 export function sampleData(status: CardStatus = "th"): CardData {
   const fields: CardData["fields"] = {};
   for (const p of PLACEHOLDERS) fields[p.key] = p.sample;
-  return { fields, status, logos: {}, photo: "" };
+  return { fields, status, logos: {}, photo: "", series: { band: "", text: "", pattern: "" } };
+}
+
+export const COLOR_SOURCES: { value: ColorSource; label: string }[] = [
+  { value: "fixed", label: "Fest" },
+  { value: "series_band", label: "Bandfarbe der Serie" },
+  { value: "series_text", label: "Schriftfarbe der Serie" },
+];
+
+/** Farbe eines Elements: von der Serie, wenn gewählt und gesetzt, sonst die feste */
+export function resolveColor(fill: string, source: ColorSource, series: SeriesStyle): string {
+  const v = source === "series_band" ? series.band : source === "series_text" ? series.text : "";
+  return v || fill;
 }
 
 /** {modellname} → Wert. Unbekannte Platzhalter bleiben stehen. */
@@ -238,6 +290,118 @@ export const MAINLINE_SHORT_OUTLINE: CardOutline = {
   height: 733.73,
   evenOdd: false,
 };
+
+// ---------------------------------------------------------------------------
+// Formen (Element „Form“)
+// ---------------------------------------------------------------------------
+
+/**
+ * Raster der Vorlagen: 727 Einheiten = Kartenbreite, wie im Vorgängerprojekt
+ * und in MAINLINE_SHORT_OUTLINE (gleichmäßig skaliert, Unterkante 733,73).
+ */
+export const SHAPE_RASTER = 727;
+
+export interface ShapePreset {
+  value: string;
+  label: string;
+  /** Elementname beim Einfügen */
+  name: string;
+  path: string;
+  /** umschließende Box im Raster */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fill: string;
+  fillSource: ColorSource;
+}
+
+const TAB_OLD = "M665 119H727V166H608Z";
+const TAB_NEW = "M660.5 110.4H721.2Q727 110.4 727 116.2V150.7H614Z";
+
+/**
+ * Serienband rechts (Form je Jahrgang, Farbe von der Serie) und Reiter für
+ * die Kollektionsnr. oben rechts (Farbe je Jahrgang). Bänder aus
+ * 2021_collection.svg und 2024_collection.svg bis zur Unterkante der Short
+ * Card verlängert, Reiter aus den series-number-PNGs nachgezeichnet.
+ */
+export const SHAPE_PRESETS: ShapePreset[] = [
+  {
+    value: "band_2021",
+    label: "Serienband 2021 (breiter Kopf)",
+    name: "Serienband",
+    path: "M727 210.94V733.73H673.13L673.12 266.59L631.81 274.05L631.83 229.99Z",
+    x: 631.81, y: 210.94, width: 95.19, height: 522.79,
+    fill: "#FFFFFF",
+    fillSource: "series_band",
+  },
+  {
+    value: "band_2024",
+    label: "Serienband 2024 (schmal)",
+    name: "Serienband",
+    path: "M727 238.69V733.73H661V244.69Z",
+    x: 661, y: 238.69, width: 66, height: 495.04,
+    fill: "#FFFFFF",
+    fillSource: "series_band",
+  },
+  { value: "tab_2017", label: "Reiter 2017 (orange)", name: "Reiter", path: TAB_OLD, x: 608, y: 119, width: 119, height: 47, fill: "#D55626", fillSource: "fixed" },
+  { value: "tab_2018", label: "Reiter 2018–2022 (weiß)", name: "Reiter", path: TAB_OLD, x: 608, y: 119, width: 119, height: 47, fill: "#FFFFFF", fillSource: "fixed" },
+  {
+    value: "tab_2020",
+    label: "Reiter 2020 (orange, Balken)",
+    name: "Reiter",
+    path: "M660.5 110.4H721.2Q727 110.4 727 116.2V188.6H476.5V150.7H614Z",
+    x: 476.5, y: 110.4, width: 250.5, height: 78.2,
+    fill: "#E84E1B",
+    fillSource: "fixed",
+  },
+  { value: "tab_2023", label: "Reiter 2023 (blau)", name: "Reiter", path: TAB_NEW, x: 614, y: 110.4, width: 113, height: 40.3, fill: "#359ED9", fillSource: "fixed" },
+  { value: "tab_2024", label: "Reiter 2024 (weiß)", name: "Reiter", path: TAB_NEW, x: 614, y: 110.4, width: 113, height: 40.3, fill: "#FFFFFF", fillSource: "fixed" },
+];
+
+/** Werte eines Form-Elements aus einer Vorlage, an der Stelle auf einer Karte dieser Breite */
+export function shapeFromPreset(p: ShapePreset, cardWidth: number): Partial<ShapeElement> {
+  const k = cardWidth / SHAPE_RASTER;
+  return {
+    name: p.name,
+    shapeName: p.label,
+    path: p.path,
+    pathX: p.x,
+    pathY: p.y,
+    pathWidth: p.width,
+    pathHeight: p.height,
+    evenOdd: false,
+    fill: p.fill,
+    fillSource: p.fillSource,
+    x: round1(p.x * k),
+    y: round1(p.y * k),
+    width: round1(p.width * k),
+    height: round1(p.height * k),
+  };
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Lage einer Form aus einer SVG-Datei. Hat die viewBox etwa das
+ * Seitenverhältnis der Karte (±15 %), ist das SVG im Kartenraster gezeichnet
+ * (wie im Vorgängerprojekt): Die Form kommt an ihre Stelle, gleichmäßig auf
+ * die Kartenbreite skaliert. Sonst bleibt sie im bisherigen Rahmen (Lage und
+ * Breite), die Höhe folgt dem Seitenverhältnis der Form.
+ */
+export function placeSvgShape(view: Box, box: Box, card: { width: number; height: number }, frame: { x: number; y: number; width: number }): Box {
+  const ratio = card.width / card.height;
+  if (Math.abs(view.width / view.height - ratio) / ratio <= 0.15) {
+    const k = card.width / view.width;
+    return {
+      x: round1((box.x - view.x) * k),
+      y: round1((box.y - view.y) * k),
+      width: round1(box.width * k),
+      height: round1(box.height * k),
+    };
+  }
+  return { x: frame.x, y: frame.y, width: frame.width, height: round1((frame.width * box.height) / box.width) };
+}
 
 export const OUTLINE_PRESETS: { value: string; outline: CardOutline }[] = [
   { value: "mainline_short", outline: MAINLINE_SHORT_OUTLINE },
@@ -308,6 +472,7 @@ export function outlineFitHeight(o: CardOutline, width: number, height: number):
 // ---------------------------------------------------------------------------
 
 export const ELEMENT_LABEL: Record<ElementType, string> = {
+  shape: "Form",
   text: "Text",
   image: "Bild",
   logo: "Logo",
@@ -346,6 +511,7 @@ const TYPE_DEFAULTS: { [K in ElementType]: Omit<Extract<CardElement, { type: K }
     uppercase: false,
     shrink: false,
     fill: "#FFFFFF",
+    fillSource: "fixed",
     align: "left",
     verticalAlign: "middle",
     letterSpacing: 0,
@@ -367,6 +533,22 @@ const TYPE_DEFAULTS: { [K in ElementType]: Omit<Extract<CardElement, { type: K }
   flame: { type: "flame" },
   rect: { type: "rect", fill: "#000000", stroke: "#FFFFFF", strokeWidth: 0, cornerRadius: 0 },
   ellipse: { type: "ellipse", fill: "#FFFFFF", stroke: "#000000", strokeWidth: 0 },
+  shape: {
+    type: "shape",
+    shapeName: "",
+    path: "",
+    pathX: 0,
+    pathY: 0,
+    pathWidth: 100,
+    pathHeight: 100,
+    evenOdd: false,
+    fill: "#FFFFFF",
+    fillSource: "fixed",
+    stroke: "#000000",
+    strokeWidth: 0,
+    pattern: false,
+    patternFit: "cover",
+  },
 };
 
 export function newElement<T extends ElementType>(
@@ -455,6 +637,7 @@ const oneOf = <T extends string>(v: unknown, values: readonly T[], d: T): T =>
   values.includes(v as T) ? (v as T) : d;
 
 const FITS = ["contain", "cover", "stretch"] as const;
+const COLOR_SOURCE_VALUES = ["fixed", "series_band", "series_text"] as const;
 
 /** Gespeichertes JSON → vollständige Definition (fehlende Werte mit Standard) */
 export function parseDefinition(raw: unknown): CardDefinition {
@@ -485,6 +668,14 @@ export function parseDefinition(raw: unknown): CardDefinition {
     for (const k of ["skewX", "skewY"]) out[k] = Math.max(-SKEW_MAX, Math.min(SKEW_MAX, out[k] as number));
     if ("fit" in out) out.fit = oneOf(out.fit, FITS, "contain");
     if (type === "logo") out.source = oneOf(out.source, LOGO_SOURCES.map((s) => s.value), "category");
+    if ("fillSource" in out) out.fillSource = oneOf(out.fillSource, COLOR_SOURCE_VALUES, "fixed");
+    if (type === "shape") {
+      out.patternFit = oneOf(out.patternFit, [...FITS, "card"] as const, "cover");
+      out.path = (out.path as string).trim();
+      if (!isPathData(out.path as string) || !((out.pathWidth as number) > 0) || !((out.pathHeight as number) > 0)) {
+        Object.assign(out, { path: "", pathX: 0, pathY: 0, pathWidth: 100, pathHeight: 100 });
+      }
+    }
     if (type === "text") {
       out.align = oneOf(out.align, ["left", "center", "right"] as const, "left");
       out.verticalAlign = oneOf(out.verticalAlign, ["top", "middle", "bottom"] as const, "middle");

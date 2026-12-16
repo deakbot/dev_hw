@@ -1,4 +1,4 @@
-// Card Designer: Kartenumriss aus einer SVG-Datei lesen.
+// Card Designer: Kartenumriss und Formen (Element „Form“) aus einer SVG-Datei lesen.
 //
 // Übernommen werden alle Pfade, Polygone, Polylinien und Rechtecke außerhalb
 // von <defs>, <clipPath>, <mask> und unsichtbaren Gruppen. Sie ergeben
@@ -7,7 +7,15 @@
 //
 // Die Hilfsfunktionen ohne DOM liegen in model.ts und sind getestet.
 
-import { isPathData, pointsToPath, rectToPath, svgSize, type CardOutline } from "@/lib/card/model";
+import {
+  isPathData,
+  placeSvgShape,
+  pointsToPath,
+  rectToPath,
+  svgSize,
+  type CardOutline,
+  type ShapeElement,
+} from "@/lib/card/model";
 
 const SKIP = new Set(["defs", "clippath", "mask", "pattern", "symbol", "marker", "lineargradient", "radialgradient", "style", "title", "desc", "metadata"]);
 
@@ -57,5 +65,47 @@ export function parseOutlineSvg(text: string, name: string): CardOutline {
     width: size.w,
     height: size.h,
     evenOdd,
+  };
+}
+
+/** Umschließende Box eines Pfads (in seinen Einheiten), null bei leerer Fläche */
+export function pathBBox(d: string): { x: number; y: number; width: number; height: number } | null {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("style", "position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden");
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d);
+  svg.appendChild(p);
+  document.body.appendChild(svg);
+  try {
+    const b = p.getBBox();
+    return b.width > 0 && b.height > 0 ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+  } finally {
+    svg.remove();
+  }
+}
+
+/**
+ * SVG-Datei → Werte eines Form-Elements. Der Ausschnitt ist die umschließende
+ * Box der Form, die Lage regelt placeSvgShape. Wirft wie parseOutlineSvg.
+ */
+export function shapeFromSvg(
+  text: string,
+  name: string,
+  card: { width: number; height: number },
+  frame: { x: number; y: number; width: number },
+): Partial<ShapeElement> {
+  const o = parseOutlineSvg(text, name);
+  const view = { x: o.x, y: o.y, width: o.width, height: o.height };
+  const box = pathBBox(o.path) ?? view;
+  return {
+    shapeName: o.name,
+    path: o.path,
+    pathX: box.x,
+    pathY: box.y,
+    pathWidth: box.width,
+    pathHeight: box.height,
+    evenOdd: o.evenOdd,
+    ...placeSvgShape(view, box, card, frame),
   };
 }

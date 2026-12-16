@@ -9,6 +9,7 @@ import Konva from "konva";
 import {
   LOGO_SOURCES,
   PT_MM,
+  resolveColor,
   resolveText,
   type CardData,
   type CardElement,
@@ -16,6 +17,8 @@ import {
   type CardSpec,
   type Fit,
   type LogoSource,
+  type PatternFit,
+  type ShapeElement,
   type TextElement,
 } from "@/lib/card/model";
 import { fontStyle } from "@/lib/card/fonts";
@@ -25,6 +28,8 @@ export interface CardImages {
   assets: Record<string, HTMLImageElement>;
   logos: Partial<Record<LogoSource, HTMLImageElement>>;
   photo?: HTMLImageElement;
+  /** Bandhintergrund der Serie */
+  pattern?: HTMLImageElement;
 }
 
 // ---------------------------------------------------------------------------
@@ -88,6 +93,11 @@ export async function loadCardImages(
     (async () => {
       out.photo = (await loadImage(data.photo)) ?? undefined;
     })(),
+    (async () => {
+      out.pattern = def.elements.some((e) => e.type === "shape" && e.pattern)
+        ? ((await loadImage(data.series.pattern)) ?? undefined)
+        : undefined;
+    })(),
   ]);
   return out;
 }
@@ -107,11 +117,16 @@ export const FLAME_COLOR = { th: "#C9CED6", sth: "#E8B931" } as const;
 const FLAME_PATH = "M12 5c2 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-4 0-7z";
 const HINT = "#8A97A8";
 
+/** Pfad d mit dem Ausschnitt x/y/pw/ph, gestreckt auf w × h */
+function scaledPath(d: string, x: number, y: number, pw: number, ph: number, w: number, h: number): Path2D {
+  const p = new Path2D();
+  p.addPath(new Path2D(d), new DOMMatrix().scale(w / pw, h / ph).translate(-x, -y));
+  return p;
+}
+
 /** Umriss als Path2D in mm, auf die Kartengröße skaliert */
 export function outlinePath(o: CardOutline, width: number, height: number): Path2D {
-  const p = new Path2D();
-  p.addPath(new Path2D(o.path), new DOMMatrix().scale(width / o.width, height / o.height).translate(-o.x, -o.y));
-  return p;
+  return scaledPath(o.path, o.x, o.y, o.width, o.height, width, height);
 }
 
 /** Karte als Konva-Gruppe in mm (0,0 = linke obere Ecke der Karte) */
@@ -132,15 +147,25 @@ export function buildCard(spec: CardSpec, data: CardData, images: CardImages, op
   const bg = def.background.image ? images.assets[def.background.image] : undefined;
   if (bg) card.add(fitted(bg, width, height, def.background.fit));
 
+  const ctx: Ctx = { data, images, opts, cardWidth: width };
   for (const e of def.elements) {
     if (!e.visible) continue;
-    const node = buildElement(e, data, images, opts);
+    const node = buildElement(e, ctx);
     if (node) card.add(node);
   }
   return card;
 }
 
-function buildElement(e: CardElement, data: CardData, images: CardImages, opts: BuildOptions): Konva.Group | null {
+/** Was jedes Element zum Zeichnen braucht */
+interface Ctx {
+  data: CardData;
+  images: CardImages;
+  opts: BuildOptions;
+  cardWidth: number;
+}
+
+function buildElement(e: CardElement, ctx: Ctx): Konva.Group | null {
+  const { opts } = ctx;
   const { width: w, height: h } = e;
   const g = new Konva.Group({
     id: e.id,
@@ -154,7 +179,7 @@ function buildElement(e: CardElement, data: CardData, images: CardImages, opts: 
   });
   // Unsichtbare Fläche in Größe des Rahmens: Klickfläche und Maß für den Transformer
   g.add(new Konva.Rect({ name: "frame", width: w, height: h, fill: "transparent" }));
-  if (!e.skewX && !e.skewY) return fillElement(g, e, data, images, opts);
+  if (!e.skewX && !e.skewY) return fillElement(g, e, ctx);
   // Neigung nur am Inhalt, um die Mitte des Rahmens. Der Rahmen bleibt gerade,
   // damit Transformer und Fangen weiter mit Breite × Höhe rechnen.
   const content = new Konva.Group({
@@ -166,13 +191,14 @@ function buildElement(e: CardElement, data: CardData, images: CardImages, opts: 
     skewY: Math.tan((e.skewY * Math.PI) / 180),
     listening: false,
   });
-  if (!fillElement(content, e, data, images, opts)) return null;
+  if (!fillElement(content, e, ctx)) return null;
   g.add(content);
   return g;
 }
 
 /** Inhalt eines Elements im Rahmen 0,0 – w×h in die Gruppe g. null = nichts zeichnen. */
-function fillElement<G extends Konva.Group>(g: G, e: CardElement, data: CardData, images: CardImages, opts: BuildOptions): G | null {
+function fillElement<G extends Konva.Group>(g: G, e: CardElement, ctx: Ctx): G | null {
+  const { data, images, opts } = ctx;
   const { width: w, height: h } = e;
 
   switch (e.type) {
@@ -202,7 +228,11 @@ function fillElement<G extends Konva.Group>(g: G, e: CardElement, data: CardData
       }));
       break;
     case "text":
-      g.add(textNode(e, resolveText(e.text, data.fields)));
+      g.add(textNode(e, resolveText(e.text, data.fields), resolveColor(e.fill, e.fillSource, data.series)));
+      break;
+    case "shape":
+      if (e.path) shapeNodes(g, e, ctx);
+      else if (opts.editing) g.add(placeholderBox(w, h, "Form"));
       break;
     case "image": {
       const img = e.asset ? images.assets[e.asset] : undefined;
@@ -267,13 +297,63 @@ function fillElement<G extends Konva.Group>(g: G, e: CardElement, data: CardData
   return g;
 }
 
-function textNode(e: TextElement, raw: string): Konva.Text {
+/**
+ * Form: Fläche, darüber der Bandhintergrund der Serie (auf die Form
+ * zugeschnitten), oben die Kontur. Gezeichnet wird ein Path2D direkt, damit
+ * die Kontur trotz ungleicher Streckung überall gleich dick (mm) bleibt.
+ */
+function shapeNodes(g: Konva.Group, e: ShapeElement, { data, images, cardWidth }: Ctx) {
+  const { width: w, height: h } = e;
+  const path = scaledPath(e.path, e.pathX, e.pathY, e.pathWidth, e.pathHeight, w, h);
+  const rule: CanvasFillRule = e.evenOdd ? "evenodd" : "nonzero";
+  const fill = resolveColor(e.fill, e.fillSource, data.series);
+  if (fill) {
+    g.add(new Konva.Shape({
+      listening: false,
+      sceneFunc: (c) => {
+        c.setAttr("fillStyle", fill);
+        c.fill(path, rule);
+      },
+    }));
+  }
+  if (e.pattern && images.pattern) {
+    const clip = new Konva.Group({ listening: false, clipFunc: () => [path, rule] });
+    clip.add(patternNode(images.pattern, e, e.patternFit, cardWidth));
+    g.add(clip);
+  }
+  if (e.strokeWidth > 0) {
+    g.add(new Konva.Shape({
+      listening: false,
+      sceneFunc: (c) => {
+        c.setAttr("strokeStyle", e.stroke);
+        c.setAttr("lineWidth", e.strokeWidth);
+        c.setAttr("lineJoin", "miter");
+        c.stroke(path);
+      },
+    }));
+  }
+}
+
+/**
+ * Bandhintergrund: im Rahmen wie ein Bild oder „wie auf der Karte“ (Bild in
+ * Kartenbreite, linke obere Ecke auf der Karte; für SVGs im Kartenraster des
+ * Vorgängerprojekts, gilt für Formen ohne Drehung).
+ */
+function patternNode(img: HTMLImageElement, e: ShapeElement, fit: PatternFit, cardWidth: number): Konva.Group | Konva.Image {
+  if (fit !== "card") return fitted(img, e.width, e.height, fit);
+  const iw = img.naturalWidth || cardWidth;
+  const ih = img.naturalHeight || cardWidth;
+  const s = cardWidth / iw;
+  return new Konva.Image({ image: img, x: -e.x, y: -e.y, width: cardWidth, height: ih * s, listening: false });
+}
+
+function textNode(e: TextElement, raw: string, fill: string): Konva.Text {
   const text = e.uppercase ? raw.toUpperCase() : raw;
   const base = {
     text,
     fontFamily: e.font,
     fontStyle: fontStyle(e.italic, e.fontWeight),
-    fill: e.fill,
+    fill,
     align: e.align,
     verticalAlign: e.verticalAlign,
     lineHeight: e.lineHeight,

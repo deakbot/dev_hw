@@ -59,7 +59,15 @@ export function assetUrlOf(t: RecordModel, token: string | undefined) {
 // Release → Kartendaten
 // ---------------------------------------------------------------------------
 
-type Linked = RecordModel & { name: string; logo?: string; card_template?: string };
+type Linked = RecordModel & {
+  name: string;
+  logo?: string;
+  card_template?: string;
+  /** nur Serien: Gestaltung auf der Karte */
+  band_color?: string;
+  text_color?: string;
+  band_pattern?: string;
+};
 
 export type CardRelease = ReleaseRecord & {
   card_overrides: unknown;
@@ -122,6 +130,11 @@ export function cardDataOf(r: CardRelease, token: string | undefined): CardData 
     status: r.status,
     logos,
     photo: coverUrl(x.release_stats_via_release?.[0], token, "1200x0"),
+    series: {
+      band: x.series?.band_color ?? "",
+      text: x.series?.text_color ?? "",
+      pattern: x.series?.band_pattern && token ? pb.files.getURL(x.series, x.series.band_pattern, { token }) : "",
+    },
   };
 }
 

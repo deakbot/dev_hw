@@ -1,15 +1,24 @@
 import { useRef, useState } from "react";
-import { ImageUp, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { FileUp, ImageUp, Ratio, Trash2 } from "lucide-react";
 import { AlignCenter, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart } from "lucide-react";
 import {
+  COLOR_SOURCES,
   ELEMENT_LABEL,
   LOGO_SOURCES,
   PLACEHOLDERS,
+  SHAPE_PRESETS,
   SKEW_MAX,
+  round1,
+  shapeFromPreset,
   type CardElement,
+  type ColorSource,
   type Fit,
+  type PatternFit,
+  type ShapeElement,
   type TextElement,
 } from "@/lib/card/model";
+import { shapeFromSvg } from "@/lib/card/outline";
 import { FONTS, WEIGHT_LABEL } from "@/lib/card/fonts";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,10 +62,13 @@ export function ElementInspector({
   onChange,
   onUpload,
   assetUrl,
+  card,
 }: {
   element: CardElement;
   mode: "template" | "release";
   onChange: OnChange;
+  /** Kartengröße in mm (Formen aus Vorlagen und SVGs an ihre Stelle setzen) */
+  card?: { width: number; height: number };
   /** Bild hochladen, liefert den Dateinamen in der Vorlage */
   onUpload?: (file: File) => Promise<string | null>;
   assetUrl?: (name: string) => string;
@@ -119,6 +131,8 @@ export function ElementInspector({
       </PanelGroup>
 
       {e.type === "text" && <TextProps e={e} full={full} onChange={onChange} />}
+
+      {full && e.type === "shape" && card && <ShapeProps e={e} card={card} onChange={onChange} />}
 
       {full && e.type === "image" && (
         <PanelGroup title="Bild">
@@ -235,7 +249,8 @@ function TextProps({
             />
             <SelectInput label="Schnitt" value={e.fontWeight} onChange={set("fontWeight")} choices={weights} />
             <NumberInput label="Größe" unit="pt" value={e.fontSize} onChange={set("fontSize")} min={1} max={400} />
-            <ColorInput label="Farbe" value={e.fill} onChange={set("fill")} />
+            <ColorInput label={e.fillSource === "fixed" ? "Farbe" : "Farbe (Ersatz)"} value={e.fill} onChange={set("fill")} />
+            <SelectInput<ColorSource> label="Farbquelle" value={e.fillSource} onChange={set("fillSource")} choices={COLOR_SOURCES} />
             <NumberInput label="Laufweite" unit="pt" value={e.letterSpacing} onChange={set("letterSpacing")} step={0.1} min={-20} max={50} />
             <NumberInput label="Zeilenhöhe" value={e.lineHeight} onChange={set("lineHeight")} step={0.05} min={0.5} max={3} digits={2} />
           </PropGrid>
@@ -276,6 +291,79 @@ function TextProps({
             <NumberInput label="Kontur" unit="mm" value={e.strokeWidth} onChange={set("strokeWidth")} min={0} step={0.1} />
           </PropGrid>
         </>
+      )}
+    </PanelGroup>
+  );
+}
+
+const PATTERN_FITS: { value: PatternFit; label: string }[] = [
+  ...FITS,
+  { value: "card", label: "Wie auf der Karte (Kartenraster)" },
+];
+
+/** Form: Vorlage oder eigenes SVG, Farbe (fest oder von der Serie), Bandhintergrund, Kontur */
+function ShapeProps({ e, card, onChange }: { e: ShapeElement; card: { width: number; height: number }; onChange: OnChange }) {
+  const input = useRef<HTMLInputElement>(null);
+  const set = setter(e, onChange);
+  const ratioHeight = e.path ? round1((e.width * e.pathHeight) / e.pathWidth) : e.height;
+
+  return (
+    <PanelGroup title="Form">
+      <p className="text-[13px]">
+        {e.shapeName || <span className="text-muted-foreground">Noch keine Form gewählt.</span>}
+      </p>
+      <SelectInput
+        label="Vorlage einsetzen (Lage und Größe auf der Karte)"
+        value=""
+        onChange={(v) => {
+          const p = SHAPE_PRESETS.find((x) => x.value === v);
+          if (p) onChange({ ...shapeFromPreset(p, card.width), name: e.name }, `${e.id}.preset`);
+        }}
+        choices={[{ value: "", label: "Vorlage wählen …" }, ...SHAPE_PRESETS.map((p) => ({ value: p.value, label: p.label }))]}
+      />
+      <input
+        ref={input}
+        type="file"
+        accept="image/svg+xml,.svg"
+        className="hidden"
+        onChange={async (ev) => {
+          const f = ev.target.files?.[0];
+          ev.target.value = "";
+          if (!f) return;
+          try {
+            onChange(shapeFromSvg(await f.text(), f.name, card, e), `${e.id}.svg`);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Die Form konnte nicht gelesen werden.");
+          }
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
+          <FileUp aria-hidden />
+          Eigene Form (SVG)
+        </Button>
+        {e.path && Math.abs(ratioHeight - e.height) >= 0.1 && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => set("height")(ratioHeight)} title="Höhe passend zur Breite, damit die Form nicht verzerrt">
+            <Ratio aria-hidden />
+            Seitenverhältnis
+          </Button>
+        )}
+      </div>
+      <p className="text-[12px] text-muted-foreground">
+        SVGs im Kartenraster (Seitenverhältnis wie die Karte, z. B. aus dem alten Projekt) kommen an ihre Stelle. Alle Flächen ergeben eine Form in einer Farbe.
+      </p>
+      <PropGrid>
+        <ColorInput label={e.fillSource === "fixed" ? "Fläche" : "Fläche (Ersatz)"} value={e.fill} onChange={set("fill")} allowEmpty />
+        <SelectInput<ColorSource> label="Farbquelle" value={e.fillSource} onChange={set("fillSource")} choices={COLOR_SOURCES} />
+        <ColorInput label="Kontur" value={e.stroke} onChange={set("stroke")} />
+        <NumberInput label="Kontur" unit="mm" value={e.strokeWidth} onChange={set("strokeWidth")} min={0} step={0.1} />
+      </PropGrid>
+      {e.fillSource !== "fixed" && (
+        <p className="text-[12px] text-muted-foreground">Hat die Serie keine Farbe, gilt die Ersatzfarbe. Farben der Serie: Stammdaten → Serien.</p>
+      )}
+      <SwitchInput label="Bandhintergrund der Serie" checked={e.pattern} onChange={set("pattern")} hint="Muster aus den Stammdaten der Serie, auf die Form zugeschnitten." />
+      {e.pattern && (
+        <SelectInput<PatternFit> label="Bandhintergrund einpassen" value={e.patternFit} onChange={set("patternFit")} choices={PATTERN_FITS} />
       )}
     </PanelGroup>
   );

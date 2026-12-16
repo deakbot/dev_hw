@@ -18,6 +18,7 @@ export function useCardImages(spec: CardSpec, data: CardData, assetUrl: (name: s
     def.elements.filter((e) => e.type === "text").map((e) => `${e.font}/${e.fontWeight}/${e.italic}`).sort().join("|"),
     JSON.stringify(data.logos),
     data.photo,
+    def.elements.some((e) => e.type === "shape" && e.pattern) ? data.series.pattern : "",
   ].join("#");
   const latest = useRef({ spec, data, assetUrl });
   latest.current = { spec, data, assetUrl };

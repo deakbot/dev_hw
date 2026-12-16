@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Award, Camera, Circle, Eye, EyeOff, Flame, Image, Lock, LockOpen, RotateCcw, Square, Type } from "lucide-react";
+import { Award, Camera, Circle, Eye, EyeOff, Flame, Image, Lock, LockOpen, RotateCcw, Shapes, Square, Type } from "lucide-react";
 import type { CardElement, ElementType } from "@/lib/card/model";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ export const ELEMENT_ICON: Record<ElementType, typeof Type> = {
   flame: Flame,
   rect: Square,
   ellipse: Circle,
+  shape: Shapes,
 };
 
 /**

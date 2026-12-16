@@ -26,8 +26,10 @@ import {
   LOGO_SOURCES,
   OUTLINE_PRESETS,
   PLACEHOLDERS,
+  SHAPE_PRESETS,
   newElement,
   newId,
+  shapeFromPreset,
   outlineFitHeight,
   parseDefinition,
   round1,
@@ -158,6 +160,7 @@ const ADD_SIZE: Record<ElementType, [number, number]> = {
   flame: [14, 14],
   rect: [40, 20],
   ellipse: [20, 20],
+  shape: [20, 40],
 };
 
 function TemplateEditor({ initial }: { initial: TemplateRecord }) {
@@ -389,7 +392,7 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
         <div className="flex min-h-0 flex-col border-r">
           <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="label-caps text-[11px] text-muted-foreground">Ebenen</h2>
-            <AddMenu onAdd={addElement} />
+            <AddMenu onAdd={addElement} cardWidth={meta.width_mm} />
           </div>
           <div className="min-h-0 grow overflow-y-auto">
             <ElementList
@@ -470,6 +473,7 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
               onChange={(patch, key) => updateElement(selected.id, patch, key)}
               onUpload={upload}
               assetUrl={assetUrl}
+              card={{ width: meta.width_mm, height: meta.height_mm }}
             />
           ) : (
             <TemplateSettings
@@ -529,9 +533,9 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
 
 const fmt = (v: number) => String(v).replace(".", ",");
 
-function AddMenu({ onAdd }: { onAdd: (type: ElementType, props?: Partial<CardElement>) => void }) {
+function AddMenu({ onAdd, cardWidth }: { onAdd: (type: ElementType, props?: Partial<CardElement>) => void; cardWidth: number }) {
   const item = "gap-2 text-[13px]";
-  const simple: ElementType[] = ["text", "image", "photo", "flame", "rect", "ellipse"];
+  const simple: ElementType[] = ["text", "image", "photo", "flame", "rect", "ellipse", "shape"];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -560,6 +564,19 @@ function AddMenu({ onAdd }: { onAdd: (type: ElementType, props?: Partial<CardEle
               onClick={() => onAdd("text", { name: p.label, text: `{${p.key}}` } as Partial<CardElement>)}
             >
               <span className="font-mono text-[11px] text-muted-foreground">{`{${p.key}}`}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Form aus Vorlage</DropdownMenuLabel>
+          {SHAPE_PRESETS.map((p) => (
+            <DropdownMenuItem
+              key={p.value}
+              className={item}
+              onClick={() => onAdd("shape", shapeFromPreset(p, cardWidth) as Partial<CardElement>)}
+            >
+              {p.label}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

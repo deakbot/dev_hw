@@ -7,7 +7,7 @@ import { ClientResponseError } from "pocketbase";
 import { toast } from "sonner";
 import { Trash2, Upload, X } from "lucide-react";
 import { pb } from "@/lib/pb";
-import { usageText, type Area, type FieldDef, type MasterRecord } from "@/lib/masterdata";
+import { usageText, type Area, type FieldDef, type ImageDef, type MasterRecord } from "@/lib/masterdata";
 import { useFileToken } from "@/hooks/useFileToken";
 import { refreshCards } from "@/lib/cardRefresh";
 import { referencing } from "@/lib/card/filters";
@@ -69,8 +69,17 @@ function toPayload(area: Area, v: Values): Record<string, unknown> {
   return out;
 }
 
-/** Logo-Änderung bis zum Speichern: neue Datei, entfernen oder unverändert */
-type LogoChange = { file: File } | "remove" | null;
+/** Bild-Änderung bis zum Speichern: neue Datei, entfernen oder unverändert */
+type FileChange = { file: File } | "remove" | null;
+
+const LOGO: ImageDef = {
+  name: "logo",
+  label: "Logo",
+  hint: "PNG oder SVG mit transparentem Hintergrund, max. 5 MB. Erscheint in der Einordnung und auf den Karten.",
+};
+
+/** Bildfelder eines Bereichs: Logo, dann die weiteren */
+const imagesOf = (area: Area): ImageDef[] => [...(area.logo ? [LOGO] : []), ...(area.images ?? [])];
 
 export function MasterForm({
   area,
@@ -94,7 +103,9 @@ export function MasterForm({
     [area],
   );
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(area, record) });
-  const [logo, setLogo] = useState<LogoChange>(null);
+  const images = useMemo(() => imagesOf(area), [area]);
+  const [files, setFiles] = useState<Record<string, FileChange>>({});
+  const fileChanged = Object.values(files).some((c) => c !== null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   function invalidate() {
@@ -106,22 +117,26 @@ export function MasterForm({
   const save = useMutation({
     mutationFn: async (v: Values) => {
       const data = toPayload(area, v);
-      if (area.logo && logo) data.logo = logo === "remove" ? null : logo.file;
+      for (const img of images) {
+        const c = files[img.name];
+        if (c) data[img.name] = c === "remove" ? null : c.file;
+      }
       const col = pb.collection(area.collection);
       return isNew ? col.create<MasterRecord>(data) : col.update<MasterRecord>(record.id, data);
     },
     onSuccess: (rec) => {
-      // Name, Logo oder Kartenvorlage (Serie) stehen auf den Karten der Releases
+      // Name, Logo, bei Serien Kartenvorlage, Farben und Bandhintergrund stehen auf den Karten der Releases
       const f = form.formState.dirtyFields as Record<string, unknown>;
       const filter = referencing(area.collection, rec.id);
-      if (!isNew && filter && (logo !== null || f.name || f.card_template)) void refreshCards(queryClient, filter);
+      const onCard = fileChanged || f.name || f.card_template || f.band_color || f.text_color;
+      if (!isNew && filter && onCard) void refreshCards(queryClient, filter);
       // Liste sofort ergänzen, damit das Panel den neuen Eintrag findet.
       // Das Neuladen (mit expand) folgt über invalidate().
       queryClient.setQueryData<MasterRecord[]>(["md", area.collection], (old) =>
         old ? [...old.filter((r) => r.id !== rec.id), { ...rec, expand: record?.expand }] : [rec],
       );
       invalidate();
-      setLogo(null);
+      setFiles({});
       form.reset(toValues(area, rec));
       toast.success(isNew ? `${area.singular} angelegt.` : "Gespeichert.");
       onSaved(rec);
@@ -133,7 +148,8 @@ export function MasterForm({
       for (const [name, e] of Object.entries(fields as Record<string, { code?: string; message?: string }>)) {
         const message =
           e.code === "validation_not_unique" ? "Schon vorhanden." : (e.message ?? "Ungültig.");
-        if (name === "logo") toast.error(`Logo: ${message}`);
+        const img = images.find((i) => i.name === name);
+        if (img) toast.error(`${img.label}: ${message}`);
         else form.setError(name, { message });
         shown = true;
       }
@@ -153,7 +169,7 @@ export function MasterForm({
   });
 
   const inUse = (usage?.total ?? 0) > 0;
-  const dirty = form.formState.isDirty || logo !== null;
+  const dirty = form.formState.isDirty || fileChanged;
 
   return (
     <section className="flex flex-col gap-5 border bg-card p-5">
@@ -167,7 +183,9 @@ export function MasterForm({
         className="grid grid-cols-2 gap-x-3.5 gap-y-4"
         noValidate
       >
-        {area.logo && <LogoField record={record} change={logo} onChange={setLogo} />}
+        {area.logo && (
+          <ImageField def={LOGO} record={record} change={files.logo ?? null} onChange={(c) => setFiles((x) => ({ ...x, logo: c }))} />
+        )}
 
         {area.fields.map((f) => (
           <Controller
@@ -230,6 +248,16 @@ export function MasterForm({
             )}
           />
         ))}
+
+        {(area.images ?? []).map((img) => (
+          <ImageField
+            key={img.name}
+            def={img}
+            record={record}
+            change={files[img.name] ?? null}
+            onChange={(c) => setFiles((x) => ({ ...x, [img.name]: c }))}
+          />
+        ))}
       </form>
 
       <div className="flex flex-wrap items-center gap-2.5">
@@ -287,19 +315,22 @@ export function MasterForm({
   );
 }
 
-function LogoField({
+function ImageField({
+  def,
   record,
   change,
   onChange,
 }: {
+  def: ImageDef;
   record?: MasterRecord;
-  change: LogoChange;
-  onChange: (c: LogoChange) => void;
+  change: FileChange;
+  onChange: (c: FileChange) => void;
 }) {
   const token = useFileToken();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const existing = typeof record?.logo === "string" ? record.logo : "";
+  const value = record?.[def.name];
+  const existing = typeof value === "string" ? value : "";
 
   // Vorschau der gewählten Datei, URL beim Wechsel freigeben
   useEffect(() => {
@@ -320,11 +351,11 @@ function LogoField({
     e.target.value = "";
     if (!file) return;
     if (!LOGO_TYPES.split(",").includes(file.type)) {
-      toast.error("Logo: nur PNG, SVG, WebP oder JPEG.");
+      toast.error(`${def.label}: nur PNG, SVG, WebP oder JPEG.`);
       return;
     }
     if (file.size > LOGO_MAX) {
-      toast.error("Logo: höchstens 5 MB.");
+      toast.error(`${def.label}: höchstens 5 MB.`);
       return;
     }
     onChange({ file });
@@ -332,14 +363,14 @@ function LogoField({
 
   return (
     <div className="col-span-2 flex flex-col gap-1.5">
-      <span className="label-caps text-muted-foreground">Logo</span>
+      <span className="label-caps text-muted-foreground">{def.label}</span>
       <div
         className={cn(
           "flex aspect-[3/1] w-full items-center justify-center border bg-muted p-3",
           !src && "border-dashed text-sm text-muted-foreground",
         )}
       >
-        {src ? <img src={src} alt="Logo" className="max-h-full max-w-full object-contain" /> : "Kein Logo"}
+        {src ? <img src={src} alt={def.label} className="max-h-full max-w-full object-contain" /> : `Kein ${def.label}`}
       </div>
       <div className="flex gap-2">
         <input ref={inputRef} type="file" accept={LOGO_TYPES} onChange={onFile} className="hidden" />
@@ -360,9 +391,7 @@ function LogoField({
         )}
         {change && <span className="self-center text-xs text-primary">Wird beim Speichern übernommen.</span>}
       </div>
-      <span className="text-xs text-muted-foreground">
-        PNG oder SVG mit transparentem Hintergrund, max. 5 MB. Erscheint in der Einordnung und auf den Karten.
-      </span>
+      <span className="text-xs text-muted-foreground">{def.hint}</span>
     </div>
   );
 }
