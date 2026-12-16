@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Konva from "konva";
 import { round1, type CardData, type CardSpec, type ElementBase } from "@/lib/card/model";
-import { buildCard, cardShifts, type CardImages } from "@/lib/card/render";
+import { buildCard, type CardImages } from "@/lib/card/render";
 import { anchorAxes, anchorsX, anchorsY, elementBox, outlineEdges, snapAxis, snapLines } from "@/lib/card/snap";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +24,7 @@ export type GeometryPatch = Partial<Pick<ElementBase, "x" | "y" | "width" | "hei
  * Fangen (lib/card/snap.ts): beim Ziehen die umschließende Box des Elements,
  * beim Größe-Ändern der gezogene Griff, jeweils an Kartenrand und -mitte,
  * Kanten und Mitten der anderen sichtbaren Elemente und geraden Kanten der
- * Kontur. Nachgerückte Elemente stehen an ihrer verschobenen Stelle; die
- * Verschiebung wird beim Melden wieder abgezogen. Drehen rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten
+ * Kontur. Drehen rastet bei 0/90/180/270°, mit Umschalt in 15°-Schritten
  * (Konva). Cmd/Strg setzt das Fangen aus.
  *
  * zoom 1 = Karte passt in die Fläche.
@@ -134,9 +133,6 @@ export function CardStage({
     }
 
     const elementOf = (id: string) => spec.definition.elements.find((e) => e.id === id);
-    // Nachrücken: angezeigte Lage = Vorlage + Verschiebung
-    const shifts = cardShifts(spec, data, images);
-    const shiftOf = (id: string) => shifts.get(id) ?? 0;
 
     card.on("click tap", (e) => {
       const g = e.target.findAncestor(".element", true);
@@ -155,7 +151,7 @@ export function CardStage({
       snapLines(
         W,
         H,
-        spec.definition.elements.filter((e) => e.visible && e.id !== id).map((e) => elementBox({ ...e, y: e.y + shiftOf(e.id) })),
+        spec.definition.elements.filter((e) => e.visible && e.id !== id).map(elementBox),
         outlineLines,
       );
     const showGuides = (x: number | null, y: number | null) => {
@@ -183,7 +179,7 @@ export function CardStage({
     card.on("dragend", (e) => {
       showGuides(null, null);
       const n = e.target;
-      cb.current.onChange(n.id(), { x: round1(n.x()), y: round1(n.y() - shiftOf(n.id())) });
+      cb.current.onChange(n.id(), { x: round1(n.x()), y: round1(n.y()) });
     });
 
     const node = selectedId ? card.findOne<Konva.Group>(`#${selectedId}`) : undefined;
@@ -233,7 +229,7 @@ export function CardStage({
         showGuides(null, null);
         cb.current.onChange(sel.id, {
           x: round1(node.x()),
-          y: round1(node.y() - shiftOf(sel.id)),
+          y: round1(node.y()),
           rotation: round1(((node.rotation() % 360) + 360) % 360),
           width: Math.max(0.5, round1(sel.width * node.scaleX())),
           height: Math.max(0.5, round1(sel.height * node.scaleY())),
