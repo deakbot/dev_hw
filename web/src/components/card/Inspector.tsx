@@ -9,6 +9,7 @@ import {
   PLACEHOLDERS,
   SHAPE_PRESETS,
   SKEW_MAX,
+  followCreatesCycle,
   round1,
   shapeFromPreset,
   type CardElement,
@@ -64,9 +65,12 @@ export function ElementInspector({
   onUpload,
   assetUrl,
   card,
+  elements,
 }: {
   element: CardElement;
   mode: "template" | "release";
+  /** alle Elemente der Vorlage (Auswahl fürs Nachrücken) */
+  elements?: CardElement[];
   onChange: OnChange;
   /** Kartengröße in mm (Formen aus Vorlagen und SVGs an ihre Stelle setzen) */
   card?: { width: number; height: number };
@@ -130,6 +134,8 @@ export function ElementInspector({
           </p>
         )}
       </PanelGroup>
+
+      {full && elements && <FollowProps e={e} elements={elements} onChange={onChange} />}
 
       {e.type === "text" && <TextProps e={e} full={full} onChange={onChange} />}
 
@@ -213,6 +219,34 @@ export function ElementInspector({
         </PanelGroup>
       )}
     </>
+  );
+}
+
+const NO_FOLLOW = "-";
+
+/** Nachrücken: unter welchem Element dieses steht */
+function FollowProps({ e, elements, onChange }: { e: CardElement; elements: CardElement[]; onChange: OnChange }) {
+  const choices = [
+    { value: NO_FOLLOW, label: "— keins —" },
+    ...elements
+      .filter((o) => o.id !== e.id && !followCreatesCycle(elements, e.id, o.id))
+      .map((o) => ({ value: o.id, label: o.name })),
+  ];
+  const target = elements.find((o) => o.id === e.follow);
+  return (
+    <PanelGroup title="Nachrücken">
+      <SelectInput
+        label="Steht unter"
+        value={target ? e.follow : NO_FOLLOW}
+        onChange={(v) => onChange({ follow: v === NO_FOLLOW ? "" : v }, `${e.id}.follow`)}
+        choices={choices}
+      />
+      <p className="text-[13px] text-muted-foreground">
+        {target
+          ? `Ist „${target.name}“ auf der Karte leer (kein Logo, leerer Text, ausgeblendet, keine Flamme), rückt dieses Element an dessen Oberkante. Rückt „${target.name}“ selbst, wandert dieses mit. Bei den Musterwerten gelten fehlende Logos als vorhanden; ein echtes Release als Beispiel zeigt das Nachrücken.`
+          : "Zum Beispiel das Serienlogo unter das Lizenzlogo: Fehlt das Lizenzlogo, rückt das Serienlogo nach oben."}
+      </p>
+    </PanelGroup>
   );
 }
 

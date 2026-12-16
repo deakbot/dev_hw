@@ -34,6 +34,12 @@ export interface ElementBase {
   opacity: number;
   visible: boolean;
   locked: boolean;
+  /**
+   * Nachrücken: ID des Elements, unter dem dieses steht ("" = keins). Ist es
+   * auf der Karte leer (kein Logo, leerer Text, ausgeblendet …), rückt dieses
+   * Element an seine Oberkante; verschiebt es sich, wandert dieses mit.
+   */
+  follow: string;
 }
 
 /** Grenze der Neigung in Grad (tan wächst gegen 90° ins Unendliche) */
@@ -235,12 +241,14 @@ export interface CardData {
   logos: Partial<Record<LogoSource, string>>;
   photo: string;
   series: SeriesStyle;
+  /** Musterwerte: fehlende Logos gelten beim Nachrücken als vorhanden (Platzhalter), damit beim Gestalten nichts übereinanderliegt */
+  sample?: boolean;
 }
 
 export function sampleData(status: CardStatus = "th"): CardData {
   const fields: CardData["fields"] = {};
   for (const p of PLACEHOLDERS) fields[p.key] = p.sample;
-  return { fields, status, logos: {}, photo: "", series: { band: "", text: "", pattern: "" } };
+  return { fields, status, logos: {}, photo: "", series: { band: "", text: "", pattern: "" }, sample: true };
 }
 
 export const COLOR_SOURCES: { value: ColorSource; label: string }[] = [
@@ -504,6 +512,58 @@ export function logoBox(
 }
 
 // ---------------------------------------------------------------------------
+// Nachrücken
+// ---------------------------------------------------------------------------
+
+/**
+ * Senkrechte Verschiebung (mm) je Element durch Nachrücken. Steht ein Element
+ * unter einem leeren, rückt es an dessen (selbst schon verschobene)
+ * Oberkante; unter einem nicht leeren wandert es mit dessen Verschiebung.
+ * Ketten wirken über mehrere Stufen, Kreise zählen nicht. Nur Elemente mit
+ * Verschiebung ≠ 0 stehen in der Map.
+ */
+export function followShifts(
+  elements: readonly Pick<ElementBase, "id" | "y" | "follow">[],
+  isEmpty: (id: string) => boolean,
+): Map<string, number> {
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const memo = new Map<string, number>();
+  const shift = (id: string, path: Set<string>): number => {
+    const known = memo.get(id);
+    if (known !== undefined) return known;
+    const e = byId.get(id)!;
+    const t = e.follow ? byId.get(e.follow) : undefined;
+    let d = 0;
+    if (t && !path.has(t.id)) {
+      path.add(id);
+      const base = shift(t.id, path);
+      path.delete(id);
+      d = isEmpty(t.id) ? t.y + base - e.y : base;
+    }
+    memo.set(id, d);
+    return d;
+  };
+  const out = new Map<string, number>();
+  for (const e of elements) {
+    const d = shift(e.id, new Set());
+    if (Math.abs(d) > 1e-9) out.set(e.id, d);
+  }
+  return out;
+}
+
+/** Würde „id folgt target“ einen Kreis schließen? (target steht schon unter id) */
+export function followCreatesCycle(elements: readonly Pick<ElementBase, "id" | "follow">[], id: string, target: string): boolean {
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const seen = new Set<string>();
+  for (let cur: string | undefined = target; cur; cur = byId.get(cur)?.follow) {
+    if (cur === id) return true;
+    if (seen.has(cur)) return false;
+    seen.add(cur);
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
 // Elemente anlegen und einlesen
 // ---------------------------------------------------------------------------
 
@@ -534,6 +594,7 @@ const BASE_DEFAULTS: Omit<ElementBase, "id" | "name"> = {
   opacity: 1,
   visible: true,
   locked: false,
+  follow: "",
 };
 
 const TYPE_DEFAULTS: { [K in ElementType]: Omit<Extract<CardElement, { type: K }>, keyof ElementBase> } = {
@@ -724,6 +785,9 @@ export function parseDefinition(raw: unknown): CardDefinition {
     }
     elements.push(out as unknown as CardElement);
   }
+  // Nachrücken nur unter vorhandenen anderen Elementen
+  const ids = new Set(elements.map((e) => e.id));
+  for (const e of elements) if (e.follow === e.id || !ids.has(e.follow)) e.follow = "";
   return {
     version: 1,
     background: {

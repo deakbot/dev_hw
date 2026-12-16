@@ -9,6 +9,8 @@ import {
   applyOverrides,
   defaultOutline,
   diffOverrides,
+  followCreatesCycle,
+  followShifts,
   isPathData,
   logoBox,
   newElement,
@@ -390,4 +392,44 @@ test("Logo einlesen: alte Vorlagen behalten den Rahmen", () => {
   assert.equal(b.align, "center");
   assert.equal(b.maxWidth, 0);
   assert.equal(starterDefinition(108, 109).elements.find((x) => x.type === "logo").sizing, "frame");
+});
+
+test("Nachrücken: leerer Vorgänger, Ketten, Mitwandern, Kreise", () => {
+  const els = [
+    { id: "lic", y: 30, follow: "" },
+    { id: "ser", y: 45, follow: "lic" },
+    { id: "name", y: 60, follow: "ser" },
+    { id: "frei", y: 80, follow: "" },
+  ];
+  const empty = (ids) => (id) => ids.includes(id);
+  // alles da: nichts rückt
+  assert.equal(followShifts(els, empty([])).size, 0);
+  // ohne Lizenzlogo: Serienlogo an dessen Oberkante, Name wandert mit
+  assert.deepEqual([...followShifts(els, empty(["lic"]))], [["ser", -15], ["name", -15]]);
+  // ohne Serienlogo: nur der Name rückt
+  assert.deepEqual([...followShifts(els, empty(["ser"]))], [["name", -15]]);
+  // beide leer: Name ganz nach oben
+  assert.deepEqual([...followShifts(els, empty(["lic", "ser"]))], [["ser", -15], ["name", -30]]);
+  // Reihenfolge der Liste egal
+  assert.deepEqual(new Map(followShifts([...els].reverse(), empty(["lic"]))), new Map([["ser", -15], ["name", -15]]));
+  // Kreis und unbekanntes Ziel: keine Endlosschleife
+  const loop = [{ id: "a", y: 0, follow: "b" }, { id: "b", y: 10, follow: "a" }, { id: "c", y: 5, follow: "x" }];
+  assert.ok(followShifts(loop, empty(["a", "b"])) instanceof Map);
+  assert.equal(followCreatesCycle(els, "lic", "name"), true);
+  assert.equal(followCreatesCycle(els, "name", "lic"), false);
+  assert.equal(followCreatesCycle(els, "frei", "name"), false);
+});
+
+test("Nachrücken einlesen: nur vorhandene andere Elemente, Musterwerte", () => {
+  const def = parseDefinition({
+    elements: [
+      { type: "logo", id: "a", source: "licensor" },
+      { type: "logo", id: "b", source: "series", follow: "a" },
+      { type: "text", id: "c", follow: "c" },
+      { type: "text", id: "d", follow: "weg" },
+      { type: "text", id: "e" },
+    ],
+  });
+  assert.deepEqual(def.elements.map((e) => e.follow), ["", "a", "", "", ""]);
+  assert.equal(sampleData().sample, true);
 });

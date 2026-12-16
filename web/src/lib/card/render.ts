@@ -8,6 +8,7 @@
 import Konva from "konva";
 import {
   LOGO_SOURCES,
+  followShifts,
   PT_MM,
   resolveColor,
   logoBox,
@@ -149,12 +150,46 @@ export function buildCard(spec: CardSpec, data: CardData, images: CardImages, op
   if (bg) card.add(fitted(bg, width, height, def.background.fit));
 
   const ctx: Ctx = { data, images, opts, cardWidth: width };
+  const shifts = cardShifts(spec, data, images);
   for (const e of def.elements) {
     if (!e.visible) continue;
-    const node = buildElement(e, ctx);
+    const dy = shifts.get(e.id) ?? 0;
+    // Die Zeichenfläche rechnet die Verschiebung beim Ziehen wieder heraus (cardShifts)
+    const node = buildElement(dy ? { ...e, y: e.y + dy } : e, ctx);
     if (node) card.add(node);
   }
   return card;
+}
+
+/**
+ * Ist das Element auf dieser Karte leer? Ausgeblendet, Logo oder Bild fehlt,
+ * Text ohne Inhalt, Form ohne Pfad, Flamme ohne TH/STH. Fotobereich, Rechteck
+ * und Ellipse sind nie leer. Bei Musterwerten gelten fehlende Logos als da.
+ */
+export function isElementEmpty(e: CardElement, data: CardData, images: CardImages): boolean {
+  if (!e.visible) return true;
+  switch (e.type) {
+    case "logo":
+      return !images.logos[e.source] && !data.sample;
+    case "image":
+      return !(e.asset && images.assets[e.asset]);
+    case "text":
+      return resolveText(e.text, data.fields).trim() === "";
+    case "shape":
+      return !e.path;
+    case "flame":
+      return data.status !== "th" && data.status !== "sth";
+    default:
+      return false;
+  }
+}
+
+/** Verschiebung je Element durch Nachrücken (mm, nur ≠ 0) */
+export function cardShifts(spec: CardSpec, data: CardData, images: CardImages): Map<string, number> {
+  const els = spec.definition.elements;
+  if (!els.some((e) => e.follow)) return new Map();
+  const byId = new Map(els.map((e) => [e.id, e]));
+  return followShifts(els, (id) => isElementEmpty(byId.get(id)!, data, images));
 }
 
 /** Was jedes Element zum Zeichnen braucht */

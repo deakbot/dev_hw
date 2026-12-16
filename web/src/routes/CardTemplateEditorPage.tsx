@@ -222,7 +222,14 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
   }
 
   function removeElement(id: string) {
-    setDef((d) => ({ ...d, elements: d.elements.filter((e) => e.id !== id) }));
+    // Nachrücken: wer unter dem gelöschten stand, steht jetzt unter dessen Vorgänger
+    setDef((d) => {
+      const gone = d.elements.find((e) => e.id === id);
+      return {
+        ...d,
+        elements: d.elements.filter((e) => e.id !== id).map((e) => (e.follow === id ? { ...e, follow: gone?.follow ?? "" } : e)),
+      };
+    });
     setSelectedId(null);
   }
 
@@ -470,6 +477,7 @@ function TemplateEditor({ initial }: { initial: TemplateRecord }) {
               key={selected.id}
               element={selected}
               mode="template"
+              elements={def.elements}
               onChange={(patch, key) => updateElement(selected.id, patch, key)}
               onUpload={upload}
               assetUrl={assetUrl}
