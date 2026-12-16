@@ -70,10 +70,23 @@ export interface ImageElement extends ElementBase {
   fit: Fit;
 }
 
+/**
+ * Größe des Logos: im Rahmen (einpassen, füllen, strecken) oder mit der Höhe
+ * des Rahmens und der Breite aus dem Seitenverhältnis des Logos. Dann darf es
+ * seitlich über den Rahmen (und das Serienband) hinausragen.
+ */
+export type LogoSizing = "frame" | "height";
+
 export interface LogoElement extends ElementBase {
   type: "logo";
   source: LogoSource;
+  /** nur bei sizing "frame" */
   fit: Fit;
+  sizing: LogoSizing;
+  /** bei sizing "height": Anker im Rahmen (links bündig, mittig, rechts bündig) */
+  align: "left" | "center" | "right";
+  /** bei sizing "height": größte Breite in mm, 0 = ohne Grenze. Breitere Logos werden kleiner (mittig in der Höhe). */
+  maxWidth: number;
 }
 
 export interface PhotoElement extends ElementBase {
@@ -467,6 +480,29 @@ export function outlineFitHeight(o: CardOutline, width: number, height: number):
   return Math.abs(fit - height) / height > 0.01 ? fit : null;
 }
 
+/**
+ * Lage des Logos im Rahmen (mm, relativ zur linken oberen Ecke des Rahmens)
+ * bei sizing "height": Höhe des Rahmens, Breite aus dem Seitenverhältnis,
+ * waagerecht nach align verankert. x darf negativ bzw. die Breite größer als
+ * der Rahmen sein. null, wenn das Bild keine eigene Größe meldet (SVG ohne
+ * width/height) oder das Element den Rahmen nutzt.
+ */
+export function logoBox(
+  e: Pick<LogoElement, "sizing" | "align" | "maxWidth" | "width" | "height">,
+  imgWidth: number,
+  imgHeight: number,
+): { x: number; y: number; width: number; height: number } | null {
+  if (e.sizing !== "height" || !(imgWidth > 0) || !(imgHeight > 0)) return null;
+  let height = e.height;
+  let width = (height * imgWidth) / imgHeight;
+  if (e.maxWidth > 0 && width > e.maxWidth) {
+    height *= e.maxWidth / width;
+    width = e.maxWidth;
+  }
+  const x = e.align === "left" ? 0 : e.align === "right" ? e.width - width : (e.width - width) / 2;
+  return { x, y: (e.height - height) / 2, width, height };
+}
+
 // ---------------------------------------------------------------------------
 // Elemente anlegen und einlesen
 // ---------------------------------------------------------------------------
@@ -520,7 +556,7 @@ const TYPE_DEFAULTS: { [K in ElementType]: Omit<Extract<CardElement, { type: K }
     strokeWidth: 0,
   },
   image: { type: "image", asset: "", fit: "contain" },
-  logo: { type: "logo", source: "category", fit: "contain" },
+  logo: { type: "logo", source: "category", fit: "contain", sizing: "height", align: "center", maxWidth: 0 },
   photo: {
     type: "photo",
     fit: "contain",
@@ -577,7 +613,7 @@ export function starterDefinition(width: number, height: number, outline: CardOu
     background: { color: "#1F6FD1", image: "", fit: "cover" },
     outline,
     elements: [
-      newElement("logo", { name: "Logo Kategorie", source: "category", x: m, y: m, width: w * 0.55, height: 22 }),
+      newElement("logo", { name: "Logo Kategorie", source: "category", sizing: "frame", x: m, y: m, width: w * 0.55, height: 22 }),
       newElement("text", {
         name: "Kollektionsnr.",
         text: "{kollektionsnr}",
@@ -667,7 +703,13 @@ export function parseDefinition(raw: unknown): CardDefinition {
     out.name = str(e.name, ELEMENT_LABEL[type]);
     for (const k of ["skewX", "skewY"]) out[k] = Math.max(-SKEW_MAX, Math.min(SKEW_MAX, out[k] as number));
     if ("fit" in out) out.fit = oneOf(out.fit, FITS, "contain");
-    if (type === "logo") out.source = oneOf(out.source, LOGO_SOURCES.map((s) => s.value), "category");
+    if (type === "logo") {
+      out.source = oneOf(out.source, LOGO_SOURCES.map((s) => s.value), "category");
+      // Vorlagen von vor der Größenart passen das Logo in den Rahmen ein
+      out.sizing = oneOf(e.sizing, ["frame", "height"] as const, "frame");
+      out.align = oneOf(out.align, ["left", "center", "right"] as const, "center");
+      out.maxWidth = Math.max(0, out.maxWidth as number);
+    }
     if ("fillSource" in out) out.fillSource = oneOf(out.fillSource, COLOR_SOURCE_VALUES, "fixed");
     if (type === "shape") {
       out.patternFit = oneOf(out.patternFit, [...FITS, "card"] as const, "cover");

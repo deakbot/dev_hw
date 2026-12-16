@@ -14,6 +14,7 @@ import {
   type CardElement,
   type ColorSource,
   type Fit,
+  type LogoSizing,
   type PatternFit,
   type ShapeElement,
   type TextElement,
@@ -149,7 +150,38 @@ export function ElementInspector({
             onChange={setter(e, onChange)("source")}
             choices={LOGO_SOURCES.map((s) => ({ value: s.value, label: `${s.label} ${s.placeholder}` }))}
           />
-          <SelectInput label="Einpassen" value={e.fit} onChange={setter(e, onChange)("fit")} choices={FITS} />
+          <SegmentInput<LogoSizing>
+            label="Größe"
+            value={e.sizing}
+            onChange={setter(e, onChange)("sizing")}
+            choices={[
+              { value: "height", label: "Höhe fest", title: "Höhe des Rahmens, Breite aus dem Logo" },
+              { value: "frame", label: "Im Rahmen", title: "Logo in den Rahmen einpassen" },
+            ]}
+          />
+          {e.sizing === "frame" ? (
+            <SelectInput label="Einpassen" value={e.fit} onChange={setter(e, onChange)("fit")} choices={FITS} />
+          ) : (
+            <>
+              <PropGrid>
+                <SegmentInput
+                  label="Anker"
+                  value={e.align}
+                  onChange={setter(e, onChange)("align")}
+                  choices={[
+                    { value: "left", label: <AlignLeft className="size-4" />, title: "Links bündig, wächst nach rechts" },
+                    { value: "center", label: <AlignCenter className="size-4" />, title: "Mittig, wächst zu beiden Seiten" },
+                    { value: "right", label: <AlignRight className="size-4" />, title: "Rechts bündig, wächst nach links" },
+                  ]}
+                />
+                <NumberInput label="Höchstbreite" unit="mm" value={e.maxWidth} onChange={setter(e, onChange)("maxWidth")} min={0} />
+              </PropGrid>
+              <p className="text-[13px] text-muted-foreground">
+                Die Höhe des Rahmens gilt für jedes Logo, die Breite ergibt sich aus dem Logo. Es darf seitlich über den Rahmen und
+                das Band hinausragen. Höchstbreite 0 = ohne Grenze, breitere Logos werden kleiner.
+              </p>
+            </>
+          )}
           <p className="text-[13px] text-muted-foreground">Die Logos kommen aus den Stammdaten. Fehlt eins, bleibt die Stelle leer.</p>
         </PanelGroup>
       )}

@@ -10,6 +10,7 @@ import {
   LOGO_SOURCES,
   PT_MM,
   resolveColor,
+  logoBox,
   resolveText,
   type CardData,
   type CardElement,
@@ -242,7 +243,10 @@ function fillElement<G extends Konva.Group>(g: G, e: CardElement, ctx: Ctx): G |
     }
     case "logo": {
       const img = images.logos[e.source];
-      if (img) g.add(fitted(img, w, h, e.fit));
+      const box = img ? logoBox(e, img.naturalWidth, img.naturalHeight) : null;
+      // Höhe fest: ohne Zuschnitt, darf über den Rahmen hinausragen
+      if (img && box) g.add(new Konva.Image({ image: img, ...box, listening: false }));
+      else if (img) g.add(fitted(img, w, h, e.sizing === "height" ? "contain" : e.fit));
       else if (opts.editing) {
         const label = LOGO_SOURCES.find((s) => s.value === e.source)?.label ?? "";
         g.add(placeholderBox(w, h, `Logo ${label}`));

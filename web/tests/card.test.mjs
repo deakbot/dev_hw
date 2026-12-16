@@ -10,6 +10,7 @@ import {
   defaultOutline,
   diffOverrides,
   isPathData,
+  logoBox,
   newElement,
   outlineFitHeight,
   parseDefinition,
@@ -357,4 +358,36 @@ test("Fangen: Griffe beim Größe-Ändern", () => {
   assert.deepEqual(anchorAxes("top-center", 270), { x: true, y: false });
   assert.deepEqual(anchorAxes("top-center", 15), { x: false, y: false });
   assert.deepEqual(anchorAxes("rotater", 0), { x: false, y: false });
+});
+
+test("Logo: Höhe fest, Breite aus dem Logo, Anker und Höchstbreite", () => {
+  const e = newElement("logo", { width: 20, height: 10 });
+  assert.equal(e.sizing, "height");
+  // 3:1 → 30 × 10, mittig: ragt 5 mm zu beiden Seiten hinaus
+  assert.deepEqual(logoBox(e, 300, 100), { x: -5, y: 0, width: 30, height: 10 });
+  assert.deepEqual(logoBox({ ...e, align: "left" }, 300, 100), { x: 0, y: 0, width: 30, height: 10 });
+  assert.deepEqual(logoBox({ ...e, align: "right" }, 300, 100), { x: -10, y: 0, width: 30, height: 10 });
+  // schmales Logo bleibt schmal, Höhe gleich
+  assert.deepEqual(logoBox(e, 50, 100), { x: 7.5, y: 0, width: 5, height: 10 });
+  // Höchstbreite 24: 30 → 24, Höhe 8, mittig in der Höhe
+  assert.deepEqual(logoBox({ ...e, maxWidth: 24 }, 300, 100), { x: -2, y: 1, width: 24, height: 8 });
+  // SVG ohne eigene Größe und Rahmen-Modus: kein eigenes Maß
+  assert.equal(logoBox(e, 0, 0), null);
+  assert.equal(logoBox({ ...e, sizing: "frame" }, 300, 100), null);
+});
+
+test("Logo einlesen: alte Vorlagen behalten den Rahmen", () => {
+  const def = parseDefinition({
+    elements: [
+      { type: "logo", id: "a", source: "series", fit: "cover" },
+      { type: "logo", id: "b", source: "series", sizing: "height", align: "rechts", maxWidth: -3 },
+    ],
+  });
+  const [a, b] = def.elements;
+  assert.equal(a.sizing, "frame");
+  assert.equal(a.fit, "cover");
+  assert.equal(b.sizing, "height");
+  assert.equal(b.align, "center");
+  assert.equal(b.maxWidth, 0);
+  assert.equal(starterDefinition(108, 109).elements.find((x) => x.type === "logo").sizing, "frame");
 });
