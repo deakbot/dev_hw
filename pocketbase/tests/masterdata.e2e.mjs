@@ -151,16 +151,24 @@ test("Einordnung Kollektion → Serie, Unterserie: Nutzung und Löschsperre; Mar
   assert.equal(rel.brand, undefined);
   assert.equal(rel.paint_type, undefined);
 
-  // Serie kann zu einer Kollektion gehören, Unterserie zu Serie und/oder Kollektion;
-  // Jahresnr. 105/250 und Kollektionsnr. 3/5 am Release
-  const sr = await create("series", { name: "BATMAN: Classic TV Series", collection: ser.id });
+  // Serie kann zu mehreren Kollektionen gehören, Unterserie zu mehreren Serien
+  // und/oder Kollektionen (alles optional); Jahresnr. 105/250 und Kollektionsnr. 3/5 am Release
+  const ser2 = await create("collections", { name: "DC Comics", category: cat.id });
+  const sr = await create("series", { name: "BATMAN: Classic TV Series", collections: [ser.id, ser2.id] });
+  assert.deepEqual(sr.collections, [ser.id, ser2.id]);
   const free = await create("series", { name: "Ohne Kollektion" });
-  assert.equal(free.collection, "");
-  const both = await create("subseries", { name: "Classic", series: sr.id, collection: ser.id });
-  assert.deepEqual([both.series, both.collection], [sr.id, ser.id]);
+  assert.deepEqual(free.collections, []);
+  const both = await create("subseries", { name: "Classic", series: [sr.id, free.id], collections: [ser2.id] });
+  assert.deepEqual([both.series, both.collections], [[sr.id, free.id], [ser2.id]]);
   assert.deepEqual((await usage("series"))[sr.id], { total: 1, by: { subseries: 1 } });
+  assert.deepEqual((await usage("collections"))[ser2.id], { total: 2, by: { series: 1, subseries: 1 } });
   assert.equal((await del("series", sr.id)).status, 400);
   assert.equal((await del("subseries", both.id)).status, 204);
+  // Release bleibt bei je einer Serie (PocketBase speichert aus einer Liste nur einen Wert)
+  const two = await api("PATCH", `/api/collections/releases/records/${rel.id}`, { series: [sr.id, free.id] });
+  assert.equal(two.status, 200);
+  assert.equal(typeof two.data.series, "string");
+  assert.equal((await api("PATCH", `/api/collections/releases/records/${rel.id}`, { series: "" })).status, 200);
   assert.equal((await del("series", free.id)).status, 204);
   const upd = await api("PATCH", `/api/collections/releases/records/${rel.id}`, {
     series: sr.id, year_no: 105, year_total: 250, collection_no: 3, collection_total: 5,
@@ -180,6 +188,7 @@ test("Einordnung Kollektion → Serie, Unterserie: Nutzung und Löschsperre; Mar
 
   assert.equal((await del("releases", rel.id)).status, 204);
   assert.equal((await del("series", sr.id)).status, 204);
+  assert.equal((await del("collections", ser2.id)).status, 204);
   assert.equal((await del("subseries", dc.id)).status, 204);
   assert.equal((await del("collections", ser.id)).status, 204);
   assert.equal((await del("categories", cat.id)).status, 204);

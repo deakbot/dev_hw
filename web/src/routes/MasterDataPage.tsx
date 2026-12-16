@@ -222,8 +222,9 @@ function MasterList({
 
 function cellText(r: MasterRecord, key: string, kind: string): string {
   if (kind === "relation") {
-    const exp = (r.expand as Record<string, { name?: string }> | undefined)?.[key];
-    return exp?.name ?? "";
+    // einzeln oder mehrfach (Liste)
+    const exp = (r.expand as Record<string, { name?: string } | { name?: string }[]> | undefined)?.[key];
+    return (Array.isArray(exp) ? exp : exp ? [exp] : []).map((x) => x.name ?? "").filter(Boolean).join(", ");
   }
   const v = r[key];
   if (v === undefined || v === null || v === "" || (kind === "mono" && v === 0)) return "";

@@ -11,7 +11,7 @@ import { usageText, type Area, type FieldDef, type ImageDef, type MasterRecord }
 import { useFileToken } from "@/hooks/useFileToken";
 import { refreshCards } from "@/lib/cardRefresh";
 import { referencing } from "@/lib/card/filters";
-import { RelationCombobox } from "@/components/RelationCombobox";
+import { RelationCombobox, RelationMultiCombobox } from "@/components/RelationCombobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,6 +55,11 @@ function toValues(area: Area, rec?: MasterRecord): Values {
   const v: Values = {};
   for (const f of area.fields) {
     const raw = rec?.[f.name];
+    // Mehrfachrelation als kommagetrennte IDs (IDs enthalten kein Komma)
+    if (f.kind === "relations") {
+      v[f.name] = Array.isArray(raw) ? raw.join(",") : typeof raw === "string" ? raw : "";
+      continue;
+    }
     // 0 steht bei Zahlen für „keine Angabe“
     v[f.name] = raw === undefined || raw === null || (f.kind === "number" && raw === 0) ? "" : String(raw);
   }
@@ -64,7 +69,12 @@ function toValues(area: Area, rec?: MasterRecord): Values {
 function toPayload(area: Area, v: Values): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of area.fields) {
-    out[f.name] = f.kind === "number" ? (v[f.name] === "" ? 0 : Number(v[f.name])) : v[f.name];
+    out[f.name] =
+      f.kind === "number"
+        ? v[f.name] === "" ? 0 : Number(v[f.name])
+        : f.kind === "relations"
+          ? v[f.name].split(",").filter(Boolean)
+          : v[f.name];
   }
   return out;
 }
@@ -198,7 +208,15 @@ export function MasterForm({
                   {f.label}
                   {f.required && <span aria-hidden> *</span>}
                 </FieldLabel>
-                {f.kind === "relation" ? (
+                {f.kind === "relations" ? (
+                  <RelationMultiCombobox
+                    id={`f-${f.name}`}
+                    collection={f.collection}
+                    value={field.value ? field.value.split(",") : []}
+                    onChange={(ids) => field.onChange(ids.join(","))}
+                    invalid={fieldState.invalid}
+                  />
+                ) : f.kind === "relation" ? (
                   <RelationCombobox
                     id={`f-${f.name}`}
                     collection={f.collection}

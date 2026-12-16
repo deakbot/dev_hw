@@ -25,14 +25,14 @@ Anzahl = Zahl der Exemplare eines Releases (nicht als Feld gepflegt, sondern ber
 |---|---|---|
 | **Kategorie / Linie** | Name, **Logo**, Farbe, Sortierung, Notiz | Mainline, Premium, Collectors (RLC), Elite 64, Monster Trucks, Multipacks |
 | **Kollektion** | Name, **Logo**, Kategorie, Jahr (optional), Modelle in Kollektion (z. B. 5 oder 10), Standard-Kartenvorlage, für die Karte Bandfarbe, Schriftfarbe und Bandhintergrund (optional), Notiz | Mainline-Mini-Collections (z. B. HW J-Imports, Factory Fresh, Then and Now), Car Culture, Boulevard, Team Transport, Pop Culture, Fast & Furious Premium |
-| **Serie** | Name, **Logo**, Kollektion (optional), Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
-| **Unterserie** | Name, **Logo**, Serie und/oder Kollektion (optional), Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
+| **Serie** | Name, **Logo**, Kollektionen (optional, mehrere), Jahr (optional), Notiz | z. B. ein einzelnes Car-Culture-Set eines Jahrgangs (etwa „Japan Historics“), ein Mix/eine Welle |
+| **Unterserie** | Name, **Logo**, Serien und/oder Kollektionen (optional, mehrere), Sortierung, Notiz | DC, Marvel, Warner Bros., Lucasfilm |
 
 Logos (PNG, SVG, WebP, JPEG, max. 5 MB) gehören zum Stammdaten-Eintrag. Sie werden einmal gepflegt und erscheinen überall, wo der Eintrag verwendet wird: in der Einordnung des Release-Editors, in den Stammdaten-Listen und als Platzhalter auf den Karten im Card Designer.
 
 Begriffe seit 16.12.2026: Kollektion (vorher Serie), Serie (vorher Unterserie), Unterserie (vorher Lizenzgeber), Modell (vorher Modellname), Jahresnr. 105/250 (vorher Kollektionsnr.), Kollektionsnr. 3/5 (vorher Nr. in Serie).
 
-Verknüpfungen: Eine **Serie** kann zu einer Kollektion gehören, eine **Unterserie** zu einer Serie und/oder Kollektion (ohne eigene Kollektion gilt die ihrer Serie). Einträge ohne Verknüpfung passen überall. Marken entfallen (16.12.2026): Die Marke gehört zum Modell, z. B. „BATMAN: Classic TV Series“ als Modell.
+Verknüpfungen: Eine **Serie** kann zu mehreren Kollektionen gehören, eine **Unterserie** zu mehreren Serien und/oder Kollektionen (ohne eigene Kollektionen gelten die ihrer Serien). Einträge ohne Verknüpfung passen überall. Ein Release hat je eine Kollektion, Serie und Unterserie; eine Auswahl übernimmt die Eltern, wenn sie eindeutig sind. Marken entfallen (16.12.2026): Die Marke gehört zum Modell, z. B. „BATMAN: Classic TV Series“ als Modell.
 
 Händler-Exclusives werden nicht erfasst (entfallen am 15.12.2026). Lackarten, Radtypen und Lagerorte entfallen (16.12.2026).
 

@@ -4,11 +4,16 @@ import { pb } from "@/lib/pb";
 import { optionLabel, type MasterRecord } from "@/lib/masterdata";
 import {
   Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
 } from "@/components/ui/combobox";
 
 export interface Option {
@@ -88,6 +93,69 @@ export function RelationCombobox({
         <ComboboxEmpty>
           {all.length ? (options.length ? "Keine Treffer." : (emptyText ?? "Keine Treffer.")) : "Noch keine Einträge angelegt."}
         </ComboboxEmpty>
+        <ComboboxList>
+          {(o: Option) => (
+            <ComboboxItem key={o.id} value={o}>
+              {o.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
+
+/** Auswahl mehrerer Einträge mit Suche, gewählte als Chips. Wert sind die IDs. */
+export function RelationMultiCombobox({
+  collection,
+  value,
+  onChange,
+  id,
+  invalid,
+  placeholder,
+}: {
+  collection: string;
+  value: string[];
+  onChange: (ids: string[]) => void;
+  id?: string;
+  invalid?: boolean;
+  placeholder?: string;
+}) {
+  const { data: all = [], isLoading } = useOptions(collection);
+  const anchor = useComboboxAnchor();
+  // Gewählte in der Reihenfolge der Werte; unbekannte IDs (noch nicht geladen) fallen weg
+  const selected = useMemo(
+    () => value.map((v) => all.find((o) => o.id === v)).filter((o): o is Option => !!o),
+    [all, value],
+  );
+
+  return (
+    <Combobox<Option, true>
+      multiple
+      items={all}
+      value={selected}
+      onValueChange={(os) => onChange(os.map((o) => o.id))}
+      itemToStringLabel={(o) => o.label}
+      isItemEqualToValue={(a, b) => a.id === b.id}
+    >
+      <ComboboxChips ref={anchor} aria-invalid={invalid || undefined} className="min-h-11 bg-background dark:bg-background">
+        <ComboboxValue>
+          {(values: Option[]) => (
+            <>
+              {values.map((o) => (
+                <ComboboxChip key={o.id}>{o.label}</ComboboxChip>
+              ))}
+              <ComboboxChipsInput
+                id={id}
+                placeholder={values.length ? "" : isLoading ? "Lädt …" : (placeholder ?? "Keine Angabe")}
+                className="h-8 bg-transparent text-sm"
+              />
+            </>
+          )}
+        </ComboboxValue>
+      </ComboboxChips>
+      <ComboboxContent anchor={anchor}>
+        <ComboboxEmpty>{all.length ? "Keine Treffer." : "Noch keine Einträge angelegt."}</ComboboxEmpty>
         <ComboboxList>
           {(o: Option) => (
             <ComboboxItem key={o.id} value={o}>

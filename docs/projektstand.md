@@ -103,8 +103,8 @@ Alle Collections haben die Regel `@request.auth.collectionName = "owner"`.
 | `auth_state` | TOTP-Secret, Stellen, letzter Schritt, Fehlversuche, Sperre (nur Superuser) |
 | `categories` | Name, **logo**, Farbe, Sortierung, Notiz |
 | `collections` | Kollektion: Name, **logo**, Kategorie, Jahr, Größe, Kartenvorlage, Notiz, für die Karte: `band_color`, `text_color` (#RRGGBB oder leer), `band_pattern` (Bandhintergrund, geschützt) |
-| `series` | Serie: Name, **logo**, Kollektion (`collection`, optional), Jahr, Notiz |
-| `subseries` | Unterserie: Name, **logo**, Serie (`series`, optional), Kollektion (`collection`, optional), Sortierung, Notiz |
+| `series` | Serie: Name, **logo**, Kollektionen (`collections`, mehrfach, optional), Jahr, Notiz |
+| `subseries` | Unterserie: Name, **logo**, Serien (`series`, mehrfach, optional), Kollektionen (`collections`, mehrfach, optional), Sortierung, Notiz |
 | `error_types` | Auswahlliste (Name, Sortierung) |
 | `card_templates` | Name, Kartentyp, Kategorie, Jahre, Breite/Höhe in mm, `definition` (JSON), Vorschau, **`assets`** (Bilder der Vorlage, Migration 5) |
 | `releases` | A Identifikation (`name` = Modell, `year_no`/`year_total` = Jahresnr. 105/250, `collection_no`/`collection_total` = Kollektionsnr. 3/5) · B Einordnung (`category`, `collection`, `series`, `subseries`, `pack_type`, `parent`) · C Seltenheit (`status`: normal/th/sth/chase/limited) · D Aussehen · E Karte (`card_type`, `card_template`, `card_overrides`, **`card_preview`**) · Tags, Notizen |
@@ -185,7 +185,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
   - Links die Abschnitte 01 Identifikation · 02 Einordnung · 03 Seltenheit · 04 Aussehen · 05 Notizen, rechts die Karte.
   - Felder, Auswahlwerte, Zod-Schema und Umwandlung in `lib/releases.ts`, Bausteine (Abschnitt, Feld, Zahlenpaar, Auswahl, Einordnung mit Logo) in `components/release/fields.tsx`.
   - Werte im Formular sind Texte. Leere Zahl = 0 = keine Angabe. Toy-Nr., Assortment, Case und Base-Code werden in Großbuchstaben gespeichert. Tags als kommagetrennte Liste, gespeichert als JSON-Array ohne Doppelte.
-  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Verknüpfungen und Auswahl in `lib/classification.ts` (ohne Abhängigkeiten, auch für die Filter): Eine Unterserie erbt die Kollektion ihrer Serie, wenn sie selbst keine hat. Die Listen zeigen nur, was zur übrigen Auswahl passt (ohne Verknüpfung passt alles). Wählen übernimmt die Eltern des Eintrags (Unterserie → Serie → Kollektion → Kategorie) und leert, was danach nicht mehr passt. „Kollektionsnr. … / Gesamt“ übernimmt die Größe der Kollektion, wenn leer.
+  - Einordnung: Logo-Kachel neben jeder Auswahl, Klick öffnet den Eintrag in den Stammdaten (ohne Auswahl: „Neu“). Verknüpfungen und Auswahl in `lib/classification.ts` (ohne Abhängigkeiten, auch für die Filter): Eine Unterserie ohne eigene Kollektionen gehört zu den Kollektionen ihrer Serien. Die Listen zeigen nur, was zur übrigen Auswahl passt (ohne Verknüpfung passt alles). Wählen übernimmt die Eltern des Eintrags (Unterserie → Serie → Kollektion → Kategorie), wenn sie eindeutig sind (genau einer passt, Schnittmenge aller gewählten Kinder); sonst bleibt das Feld offen und die Liste zeigt die möglichen. Danach wird geleert, was nicht mehr passt. „Kollektionsnr. … / Gesamt“ übernimmt die Größe der Kollektion, wenn leer.
   - Status als Umschalter in der Farbe der Stufe (TH silber, STH gold, Chase Akzent) mit kurzem Hilfetext.
   - Karte: Kartentyp, Kartenvorlage (leer = Vorlage der Kollektion, als Platzhalter angezeigt; Liste nach Kartentyp gefiltert), Vorschau aus `card_preview`, sonst Platzhalter.
   - „Kopie anlegen“ übernimmt alle Angaben außer der Vorlage und zählt die Variante hoch (Farbvarianten).
@@ -250,7 +250,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Exemplare mit Fotos (Rollen, Drag & Drop) und Error-Typen (Backend: 4 Ende-zu-Ende-Tests). Editor und Exemplare im Browser bestätigt am 15.12.2026: Exemplar mit zwei Fotos, Error-Exemplar mit Typen, Löschen samt Fotos, Kopie anlegen, Rückfrage bei ungespeicherten Änderungen
 - [x] Lizenzen statt Händler: Lizenzgeber → Marke mit Logos in Stammdaten und Release-Editor (Migration 3, 1 Ende-zu-Ende-Test) (im Browser bestätigt am 15.12.2026: Lizenzgeber und Marke mit Logo angelegt, im Release-Editor gewählt)
 - [x] Sammlung: Galerie (Karten, Platzhalter ohne Vorschau) und Tabelle, alle Filter aus Feldkatalog Kap. 7 im URL-State, Duplikate und mit/ohne Foto über die View `release_stats` (3 Ende-zu-Ende-Tests, Filter einzeln gegen PocketBase geprüft). Im Browser bestätigt am 15.12.2026: Galerie/Tabelle, Filter samt Zurück im Browser, Platzhalter-Karte, Rückkehr aus dem Editor mit Filtern
-- [x] Datenmodell (9 Migrationen, hoch und runter getestet)
+- [x] Datenmodell (10 Migrationen, hoch und runter getestet)
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
@@ -262,6 +262,7 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] Lackarten, Radtypen, Lagerorte und Marken entfernt (Migration 7, hoch und runter getestet; Marken-Logos und `{marke}` in Kartenvorlagen entfernt)
 - [x] Einordnung umbenannt, auch in Datenbank und Code (Migration 8, hoch und runter getestet, schreibt Platzhalter, Logo- und Farbquellen und Elementnamen der Kartenvorlagen um; UI-Rauchtest im Headless-Browser): Kollektion → Serie → Unterserie, Jahresnr., Kollektionsnr., Modell. Sammlungs-Code heißt jetzt `library` (Bestätigung im Browser steht aus)
 - [x] Verknüpfungen der Einordnung: Serie kann zu einer Kollektion, Unterserie zu Serie und/oder Kollektion gehören (Migration 9, `lib/classification.ts` mit 4 Unit-Tests, 1 Ende-zu-Ende-Test erweitert, UI-Rauchtest: Unterserie wählt Serie, Kollektion und Kategorie mit) (Bestätigung im Browser steht aus)
+- [x] Mehrfache Verknüpfungen: Serie → mehrere Kollektionen, Unterserie → mehrere Serien und/oder Kollektionen (Migration 10, Stammdaten mit Mehrfachauswahl als Chips (`RelationMultiCombobox`, Feldart `relations`), Liste zeigt alle Namen; Auswahl übernimmt nur eindeutige Eltern; UI-Rauchtest: Speichern, mehrdeutige Kollektion bleibt offen) (Bestätigung im Browser steht aus)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -288,6 +289,7 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
      6a. ~~Lackarten, Radtypen, Lagerorte und Marken entfernen (Marke steckt im Modellnamen)~~ (erledigt)
      6b. ~~Einordnung umbenennen, auch in Datenbank und Code: Serie → Kollektion, Unterserie → Serie, Lizenzgeber → Unterserie, Modellname → Modell, Kollektionsnr. (105/250) → Jahresnr., Nr. in Serie (3/5) → Kollektionsnr.~~ (erledigt, Bestätigung im Browser steht aus)
      6b2. ~~Verknüpfungen: Serie → Kollektion optional, Unterserie → Serie und/oder Kollektion~~ (erledigt, Bestätigung im Browser steht aus)
+     6b3. ~~Mehrfach: Serie → Kollektionen, Unterserie → Serien und/oder Kollektionen~~ (erledigt, Bestätigung im Browser steht aus)
      6c. ← als Nächstes: Logoreihe oben links: Unterserie, rechts daneben Serie; fehlt eins, steht das andere an der Position (linke obere Ecke)
      7. Kostenlose Schrift, die TT Supermolot Condensed gleicht
      8. Startvorlage „Mainline Short Card“ aus den alten Grafiken, mit Reiter und {kollektionsnr} oben rechts (heute liegt die Kollektionsnr. der Startvorlage im ausgeschnittenen Bereich)
@@ -328,7 +330,7 @@ Sonst: `card-design.ai` (Ebenen Longcard, Blanko Blister, Kollektionen, Jahr/Num
 
 ## 9. Stolperfallen
 
-- **Begriffe (seit 16.12.2026):** Kollektion = `collections`, Serie = `series` (kann zu einer Kollektion gehören), Unterserie = `subseries` (kann zu einer Serie und/oder Kollektion gehören, z. B. DC), Modell = `releases.name`, Jahresnr. = `year_no`/`year_total`, Kollektionsnr. = `collection_no`/`collection_total`. Vor Migration 8 hießen sie `series`, `subseries`, `licensors`, `collector_no`, `series_no`; alte Migrationen und Commits verwenden diese Namen. Der Sammlungs-Code heißt `library` (nicht `collection`), damit „collection“ eindeutig die Kollektion ist.
+- **Begriffe (seit 16.12.2026):** Kollektion = `collections`, Serie = `series` (kann zu mehreren Kollektionen gehören, `collections`), Unterserie = `subseries` (kann zu mehreren Serien und/oder Kollektionen gehören, `series`, `collections`, z. B. DC); ein Release hat je eine, Modell = `releases.name`, Jahresnr. = `year_no`/`year_total`, Kollektionsnr. = `collection_no`/`collection_total`. Vor Migration 8 hießen sie `series`, `subseries`, `licensors`, `collector_no`, `series_no`; alte Migrationen und Commits verwenden diese Namen. Der Sammlungs-Code heißt `library` (nicht `collection`), damit „collection“ eindeutig die Kollektion ist.
 - **JS-Hooks:** Jeder Handler läuft isoliert. Module innerhalb des Handlers mit `require(\`${__hooks}/lib/…\`)` laden. Top-Level-Variablen sind im Handler nicht sichtbar.
 - **CLI-Ausgaben** der eigenen Befehle (`cmd.println`) gehen auf stderr.
 - **Hooks und Migrationen** liegen in `pocketbase/`. Im Admin-UI geänderte Collections erzeugen automatisch Migrationsdateien. Die gehören ins Git.

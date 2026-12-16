@@ -18,6 +18,8 @@ export type FieldDef = {
   | { kind: "number"; min?: number; max?: number; placeholder?: string }
   | { kind: "color" }
   | { kind: "relation"; collection: string }
+  /** mehrere Einträge (Mehrfachrelation) */
+  | { kind: "relations"; collection: string }
 );
 
 export interface ImageDef {
@@ -116,15 +118,15 @@ export const AREAS: Area[] = [
     group: "Einordnung",
     logo: true,
     sort: "-year,name",
-    expand: "collection",
+    expand: "collections",
     columns: [
       { key: "name", label: "Name", kind: "text" },
-      { key: "collection", label: "Kollektion", kind: "relation" },
+      { key: "collections", label: "Kollektionen", kind: "relation" },
       { key: "year", label: "Jahr", kind: "mono" },
     ],
     fields: [
       NAME(160),
-      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections", wide: true },
+      { name: "collections", label: "Kollektionen", kind: "relations", collection: "collections", wide: true },
       YEAR,
       NOTE,
     ],
@@ -137,17 +139,17 @@ export const AREAS: Area[] = [
     group: "Einordnung",
     logo: true,
     sort: "sort,name",
-    expand: "series,collection",
+    expand: "series,collections",
     columns: [
       { key: "name", label: "Name", kind: "text" },
-      { key: "series", label: "Serie", kind: "relation" },
-      { key: "collection", label: "Kollektion", kind: "relation" },
+      { key: "series", label: "Serien", kind: "relation" },
+      { key: "collections", label: "Kollektionen", kind: "relation" },
       { key: "sort", label: "Sortierung", kind: "mono" },
     ],
     fields: [
       NAME(120),
-      { name: "series", label: "Serie", kind: "relation", collection: "series" },
-      { name: "collection", label: "Kollektion", kind: "relation", collection: "collections" },
+      { name: "series", label: "Serien", kind: "relations", collection: "series", wide: true },
+      { name: "collections", label: "Kollektionen", kind: "relations", collection: "collections", wide: true },
       SORT,
       NOTE,
     ],
