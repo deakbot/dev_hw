@@ -250,8 +250,8 @@ Entwürfe (Galerie, Tabelle, Release-Editor, Stammdaten): https://claude.ai/arti
 - [x] App-Gerüst: Login-Seite, Shell, Router mit Session-Schutz, Sammlung mit Live-Suche (300 ms Debounce, Suchbegriff in der URL)
 - [x] Design-Entwürfe, Variante B gewählt
 - [x] Design B im Gerüst: Tokens, IBM Plex, Navigation oben, shadcn/ui (Base UI) mit den Grundkomponenten (im Browser bestätigt am 15.12.2026)
-- [ ] Card Designer, Teil 1: Vorlagen-Editor mit Export (gebaut, Unit- und E2E-Tests grün, **noch nicht im Browser bestätigt**)
-- [ ] Card Designer, Teil 2: Karte je Release mit Anpassungen, `card_preview` automatisch (gebaut, Unit- und E2E-Tests grün, **noch nicht im Browser bestätigt**)
+- [x] Card Designer, Teil 1: Vorlagen-Editor mit Export (im Browser bestätigt am 16.12.2026: Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG und PDF, Speichern, Duplizieren, Löschsperre)
+- [x] Card Designer, Teil 2: Karte je Release mit Anpassungen, `card_preview` automatisch (im Browser bestätigt am 16.12.2026: Vorschau nach dem Speichern in Editor und Galerie, Anpassungen samt Zurücksetzen, Foto auf der Karte, Erneuern nach Vorlagen- und Logo-Änderung, Platzhalter ohne Vorlage)
 - [ ] Prod-Deployment (noch nie gebaut; `Dockerfile` ungetestet)
 
 Commits: `5eef9e8` Grundgerüst · `3f8d0f6` Logos, Kartenvorschau, Design B.
@@ -265,10 +265,10 @@ Ist die zweite Migration im Dev-Container noch nicht aktiv: `git pull` im Contai
 2. ~~**Stammdaten-UI**~~ (erledigt, siehe Kap. 6 „Stammdaten-Seite“)
 3. ~~**Release-Editor**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Release-Editor“ und „Exemplare“)
 4. ~~**Sammlung**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Sammlung“)
-5. **Card Designer**
-   - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (gebaut, siehe Kap. 6). **Als Nächstes im Browser testen:** Vorlage anlegen, Elemente ziehen/drehen, Beispiel-Release, Bild hochladen, Export PNG (Größe 1276 × 1949 px bei 108 × 165 mm) und PDF, Speichern, Duplizieren, Löschsperre
-   - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (gebaut, siehe Kap. 6). **Im Browser testen:** Release mit Vorlage speichern → Vorschau im Editor und in der Galerie; „Karte gestalten“: Element verschieben, ausblenden, Text ändern, einzeln und alle zurücksetzen, speichern; Foto zum Exemplar → Karte zeigt es; Vorlage ändern → Toast mit Fortschritt, Karten aktualisiert; Logo einer Kategorie ersetzen → Karten aktualisiert; Vorlage am Release entfernen → Platzhalter-Karte
-6. **Produktion**
+5. ~~**Card Designer**~~ (erledigt und im Browser bestätigt, siehe Kap. 6 „Card Designer“)
+   - ~~Vorlagen-Editor: Konva, mm, Platzhalter, Logos, Flamme, Export PNG/PDF~~ (erledigt, im Browser bestätigt)
+   - ~~Teil 2: Karte je Release, Vorschau automatisch~~ (erledigt, im Browser bestätigt)
+6. **Produktion** ← als Nächstes
    - `./deploy.sh` auf dem Host
    - `hw totp init/activate` und `hw superuser upsert` im Prod-Container
    - NPM-Host `hw.deak.it` → `192.168.10.50:8106`, Cloudflare Public Hostname
