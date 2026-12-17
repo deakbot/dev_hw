@@ -51,7 +51,7 @@ cd /mnt/disk4/Websites/dev_hw
 docker compose up -d --build hw-dev
 ```
 
-- SSH: `ssh hw-dev` (Eintrag unten) → Arbeitsordner `/docker/hw`. In VS Code: Remote-SSH → `hw-dev` → `/docker/hw`
+- SSH: `ssh hw-dev` (Eintrag unten) → Arbeitsordner `/docker/dev_hw`. In VS Code: Remote-SSH → `hw-dev` → `/docker/dev_hw`
 
   ```
   # ~/.ssh/config auf dem Mac
@@ -109,9 +109,9 @@ Das Admin-UI der Produktion ist nur direkt erreichbar: http://192.168.10.50:8106
 
 ```bash
 # im Dev-Container
-cd /docker/hw/web && npm install      # nach Änderungen an package.json
+cd /docker/dev_hw/web && npm install      # nach Änderungen an package.json
 npm run typecheck
-cd /docker/hw && npm test             # TOTP gegen RFC-Testvektoren
+cd /docker/dev_hw && npm test             # TOTP gegen RFC-Testvektoren
 npm run test:e2e                      # Login Ende-zu-Ende gegen echte PocketBase
 ```
 

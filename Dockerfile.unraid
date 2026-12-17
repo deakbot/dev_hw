@@ -21,13 +21,13 @@ RUN curl -fsSL -o /tmp/pb.zip \
     rm /tmp/pb.zip
 
 # "hw" = pocketbase mit den Dev-Pfaden, z. B. "hw totp init"
-RUN printf '#!/bin/sh\nexec pocketbase "$@" --dir=/docker/hw/data/dev/pb_data --hooksDir=/docker/hw/pocketbase/pb_hooks --migrationsDir=/docker/hw/pocketbase/pb_migrations\n' \
+RUN printf '#!/bin/sh\nexec pocketbase "$@" --dir=/docker/dev_hw/data/dev/pb_data --hooksDir=/docker/dev_hw/pocketbase/pb_hooks --migrationsDir=/docker/dev_hw/pocketbase/pb_migrations\n' \
       > /usr/local/bin/hw && chmod +x /usr/local/bin/hw
 
-WORKDIR /docker/hw/web
+WORKDIR /docker/dev_hw/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-WORKDIR /docker/hw
+WORKDIR /docker/dev_hw
 EXPOSE 22 5173
-CMD ["/docker/hw/scripts/dev.sh"]
+CMD ["/docker/dev_hw/scripts/dev.sh"]

@@ -21,7 +21,7 @@ Private Sammlungsverwaltung für einen einzigen Benutzer. Oberfläche und Texte 
 - **Versionierung:** Nach jedem abgeschlossenen Schritt und jedem bestandenen Test: Doku nachziehen (`docs/projektstand.md`), committen und pushen. Ein Commit pro Schritt, damit sich jede Änderung einzeln zurücknehmen lässt.
 - Keine Secrets ins Repo. `data/` und `ssh-config/` sind ignoriert.
 
-## Befehle (im Dev-Container, `/docker/hw`)
+## Befehle (im Dev-Container, `/docker/dev_hw`)
 - `hw <befehl>` = pocketbase mit Dev-Pfaden, z. B. `hw totp status`, `hw migrate create name`
 - `cd web && npm run typecheck`
 - `npm test` · `npm run test:e2e`

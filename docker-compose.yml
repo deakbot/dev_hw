@@ -18,10 +18,9 @@ services:
       - "8108:5173"
       - "2233:22"
     volumes:
-      - /mnt/disk4/Websites/dev_hw:/docker/hw
-      - /docker/hw/web/node_modules
+      - /mnt/disk4/Websites/dev_hw:/docker/dev_hw
+      - /docker/dev_hw/web/node_modules
       - /mnt/user/appdata/devhome-boti:/root
-      - /mnt/disk4/Websites/dev_hw/ssh-config/authorized_keys:/root/.ssh/authorized_keys:ro
     environment:
       TZ: Europe/Berlin
     logging:

@@ -34,7 +34,7 @@ Anforderungen (vom Auftraggeber):
 | Was | Wert |
 |---|---|
 | Server | Unraid 7.4.1 auf `192.168.10.50`, Docker 29.8, Compose v2.40 |
-| Code | `/mnt/disk4/Websites/dev_hw` (dieses Repo) → im Dev-Container `/docker/hw` |
+| Code | `/mnt/disk4/Websites/dev_hw` (dieses Repo) → im Dev-Container `/docker/dev_hw` |
 | Dev-Daten | `dev_hw/data/dev/pb_data` (nicht im Git) |
 | Prod-Daten | `/mnt/disk4/Websites/prod_hw/pb_data` (außerhalb des Repos, für den Dev-Container unsichtbar) |
 | Dev-Container | `hw-dev`: SSH **2233**, Vite **8108** (nur LAN/NetBird), PocketBase intern 8090 |
@@ -55,7 +55,7 @@ Host hw-dev dev_hw
     ServerAliveCountMax 3
 ```
 
-In VS Code: „Remote-SSH: Connect to Host…“ → `hw-dev` → Ordner `/docker/hw` öffnen (oder `hw.code-workspace`).
+In VS Code: „Remote-SSH: Connect to Host…“ → `hw-dev` → Ordner `/docker/dev_hw` öffnen (oder `hw.code-workspace`).
 Der Schlüssel muss in `dev_hw/ssh-config/authorized_keys` stehen. Die Datei wurde von safe-sleep übernommen, enthält also dieselben Schlüssel.
 
 ---
@@ -359,7 +359,7 @@ docker compose up -d --build hw-dev
 docker restart hw-dev
 docker logs --tail 50 hw-dev
 
-# im Dev-Container (/docker/hw)
+# im Dev-Container (/docker/dev_hw)
 hw totp status
 hw migrate create <name>
 cd web && npm run typecheck && npm run build

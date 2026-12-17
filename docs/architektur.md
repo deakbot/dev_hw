@@ -47,7 +47,7 @@ Entwürfe: https://claude.ai/artifact/7YkoPcfQnbJpAcea2z5e31
 | | Dev | Prod |
 |---|---|---|
 | Container | `hw-dev` (`Dockerfile.unraid`) | `hw-prod` (`Dockerfile`) |
-| Code | `/mnt/disk4/Websites/dev_hw` → `/docker/hw` | ins Image gebaut |
+| Code | `/mnt/disk4/Websites/dev_hw` → `/docker/dev_hw` | ins Image gebaut |
 | Daten | `dev_hw/data/dev` (gitignored) | `/mnt/disk4/Websites/prod_hw/pb_data` |
 | Ports | SSH 2233, Vite 8108 (nur LAN/NetBird) | 8106 → NPM `hw.deak.it` → Cloudflare Tunnel |
 
